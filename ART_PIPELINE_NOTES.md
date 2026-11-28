@@ -1,5 +1,27 @@
 # Album Art Pipeline — status & best-practice notes
 
+## 2026-11-28: the station's own art always wins
+
+Rule: a track's cover comes from the art embedded in the file, or the image in
+its album folder. Discogs / iTunes / Last.fm only fill tracks with neither.
+
+- **Website** (`index.html`, `m4m-art.js` 1.2.0): manifest first, now with a
+  looser second match (guest artists, "The", bracketed/parenthesised parts,
+  "Album - Title") so near-miss metadata still finds the library cover. Fixed a
+  bug where the repaired-spelling retry never ran.
+- **Mini player** (`miniplayer.html`): used to skip the manifest entirely and
+  go straight to Discogs. Now manifest first, like the main page.
+- **Art Worker** (`worker-changes/mind4metal-art-resolver.LIBRARY-FIRST.js`):
+  live source plus a library-first step that reads `art-manifest.json` before
+  any KV entry or online lookup. The Instagram now-playing poster on the
+  streaming PC calls this Worker, so this also fixes the Instagram feed.
+  Deploy by pasting into the dashboard editor (no new bindings).
+- **Library rebuild** (`tools/publish-library-art.py`): scans the music
+  library, embedded art first, then folder art (cover/folder/front/albumart),
+  writes `art/library/*.webp` + `art-manifest.json`. Refuses to write if it
+  finds far fewer tracks than last time (wrong folder guard). Run it whenever
+  new music is added; the manifest before this was from 2026-10-14.
+
 _Last reviewed: 2026-06-05. Written after pulling the live Worker source and
 testing the live endpoints._
 
