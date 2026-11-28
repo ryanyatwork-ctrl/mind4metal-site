@@ -38,6 +38,7 @@ for (const p of posts) {
   const src = path.join(ROOT, 'blog/src', p.slug + '.html');
   if (!existsSync(src)) throw new Error(`Missing body file blog/src/${p.slug}.html`);
   p.body = (await readFile(src, 'utf8')).trim();
+  if (p.status === 'published' && p.body.includes('story-pending')) throw new Error(`${p.slug} still has a story placeholder; add the story or remove the placeholder before publishing`);
   const words = p.body.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
   p.minutes = Math.max(1, Math.round(words / 230));
   p.url = `/blog/${p.slug}.html`;
