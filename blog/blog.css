@@ -101,3 +101,4 @@ footer{background:rgba(0,0,0,.6);border-top:1px solid rgba(255,85,0,.14);padding
 
 @media(max-width:760px){.featured{grid-template-columns:1fr;}.featured .info{padding:20px;}}
 @media(max-width:600px){nav{padding:0 12px;}.nav-links a span{display:none;}.bg-fixed::before{display:none;}.grid{grid-template-columns:1fr;}.prose{font-size:17px;}}
+.story-pending{border:2px dashed #ffcc00;border-radius:8px;padding:16px 18px;color:#ffcc00;background:rgba(255,204,0,0.06);font-weight:600;}
