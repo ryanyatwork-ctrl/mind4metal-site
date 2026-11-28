@@ -1,0 +1,1 @@
+{ "cleanUrls": false, "redirects": [ { "source": "/", "destination": "/blog.html", "permanent": false } ] }
