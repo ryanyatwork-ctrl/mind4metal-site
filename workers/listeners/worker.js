@@ -254,14 +254,16 @@ async function handlePing(request, env) {
   const lat = cf.latitude != null ? Number(cf.latitude) : null;
   const lon = cf.longitude != null ? Number(cf.longitude) : null;
   const device = deviceFromUA(request.headers.get('User-Agent'));
+  const ref = typeof body.ref === 'string' && /^[a-z0-9.-]{1,120}$/i.test(body.ref) ? body.ref.toLowerCase() : '';
+  const o = originInfo(request, ref);
 
   const stmts = [
-    db.prepare(`INSERT INTO live (sid, first_seen, last_seen, country, region, city, lat, lon, ip_hash, device, page)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(sid, now, now, country, region, city, lat, lon, ipHash, device, page),
-    db.prepare(`INSERT OR IGNORE INTO log (source, bucket, ip_hash, country, region, city, lat, lon, connections, seconds, device, sid)
-                VALUES ('web', ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?)`)
-      .bind(now, ipHash, country, region, city, lat, lon, device, sid),
+    db.prepare(`INSERT INTO live (sid, first_seen, last_seen, country, region, city, lat, lon, ip_hash, device, page, network, asn, referer, ua)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(sid, now, now, country, region, city, lat, lon, ipHash, device, page, o.network, o.asn, o.referer, o.ua),
+    db.prepare(`INSERT OR IGNORE INTO log (source, bucket, ip_hash, country, region, city, lat, lon, connections, seconds, device, sid, network, asn, referer, ua)
+                VALUES ('web', ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, ?, ?, ?, ?)`)
+      .bind(now, ipHash, country, region, city, lat, lon, device, sid, o.network, o.asn, o.referer, o.ua),
   ];
   if (city && lat != null && lon != null) {
     stmts.push(db.prepare('INSERT OR IGNORE INTO cities (k, lat, lon, tried) VALUES (?, ?, ?, 1)')
@@ -269,6 +271,19 @@ async function handlePing(request, env) {
   }
   await db.batch(stmts);
   return json({ ok: true }, 200, cors);
+}
+
+// Where a connection came from: the network that owns the address (ISP, mobile carrier or data center),
+// the site that sent them (host only, never the full address), and the app or browser.
+const hostOnly = v => { try { const h = new URL(v).hostname.toLowerCase(); return /^[a-z0-9.-]{1,120}$/.test(h) ? h : ''; } catch { return ''; } };
+function originInfo(request, refHost) {
+  const cf = request.cf || {};
+  return {
+    network: String(cf.asOrganization || '').slice(0, 80),
+    asn: Number.isFinite(Number(cf.asn)) ? Number(cf.asn) : null,
+    referer: refHost !== undefined ? refHost : hostOnly(request.headers.get('Referer') || ''),
+    ua: String(request.headers.get('User-Agent') || '').slice(0, 200),
+  };
 }
 
 function cityKey(country, region, city) {
@@ -312,18 +327,19 @@ async function recordStreamOpen(env, request, sid, now) {
   const lat = cf.latitude != null ? Number(cf.latitude) : null;
   const lon = cf.longitude != null ? Number(cf.longitude) : null;
   const device = deviceFromUA(request.headers.get('User-Agent'));
+  const o = originInfo(request);
   const stmts = [
     // A player that reconnects is the same listener: close their earlier connection so it isn't counted twice.
     db.prepare(`UPDATE log SET seconds = MAX(seconds, ? - bucket)
                  WHERE sid IN (SELECT sid FROM live WHERE page = 'stream' AND ip_hash = ? AND device = ?)`)
       .bind(now, ipHash, device),
     db.prepare("DELETE FROM live WHERE page = 'stream' AND ip_hash = ? AND device = ?").bind(ipHash, device),
-    db.prepare(`INSERT OR REPLACE INTO live (sid, first_seen, last_seen, country, region, city, lat, lon, ip_hash, device, page)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stream')`)
-      .bind(sid, now, OPEN_UNTIL, country, region, city, lat, lon, ipHash, device),
-    db.prepare(`INSERT OR IGNORE INTO log (source, bucket, ip_hash, country, region, city, lat, lon, connections, seconds, device, sid)
-                VALUES ('stream', ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?)`)
-      .bind(now, ipHash, country, region, city, lat, lon, device, sid),
+    db.prepare(`INSERT OR REPLACE INTO live (sid, first_seen, last_seen, country, region, city, lat, lon, ip_hash, device, page, network, asn, referer, ua)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stream', ?, ?, ?, ?)`)
+      .bind(sid, now, OPEN_UNTIL, country, region, city, lat, lon, ipHash, device, o.network, o.asn, o.referer, o.ua),
+    db.prepare(`INSERT OR IGNORE INTO log (source, bucket, ip_hash, country, region, city, lat, lon, connections, seconds, device, sid, network, asn, referer, ua)
+                VALUES ('stream', ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, ?, ?, ?, ?)`)
+      .bind(now, ipHash, country, region, city, lat, lon, device, sid, o.network, o.asn, o.referer, o.ua),
   ];
   if (city && lat != null && lon != null) {
     stmts.push(db.prepare('INSERT OR IGNORE INTO cities (k, lat, lon, tried) VALUES (?, ?, ?, 1)')
@@ -361,12 +377,12 @@ async function handleLive(request, env, ctx) {
   const mine = await adminHashes(env);
   const now = nowS();
   const { results: live } = await env.DB.prepare(
-    `SELECT sid, first_seen, last_seen, country, region, city, lat, lon, ip_hash, device, page
+    `SELECT sid, first_seen, last_seen, country, region, city, lat, lon, ip_hash, device, page, network, asn, referer, ua
        FROM live WHERE last_seen > ? ORDER BY first_seen ASC`
   ).bind(now - LIVE_WINDOW_S).all();
 
   const { results: recent } = await env.DB.prepare(
-    `SELECT source, bucket, ip_hash, country, region, city, lat, lon, connections, seconds, device
+    `SELECT source, bucket, ip_hash, country, region, city, lat, lon, connections, seconds, device, network, asn, referer, ua
        FROM log WHERE bucket > ? ORDER BY bucket DESC LIMIT 500`
   ).bind(now - 3 * 3600).all();
 
@@ -398,7 +414,7 @@ async function handleLog(request, env, url) {
   const days = Math.min(LOG_RETENTION_DAYS, Math.max(1, parseInt(url.searchParams.get('days') || '30', 10) || 30));
   const since = nowS() - days * 86400;
   const { results } = await env.DB.prepare(
-    `SELECT source, bucket, ip_hash, country, region, city, lat, lon, connections, seconds, device
+    `SELECT source, bucket, ip_hash, country, region, city, lat, lon, connections, seconds, device, network, asn, referer, ua
        FROM log WHERE bucket > ? ORDER BY bucket DESC LIMIT 20000`
   ).bind(since).all();
   return json({

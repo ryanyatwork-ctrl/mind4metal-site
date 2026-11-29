@@ -221,6 +221,15 @@ async function fetchIcecast() {
 }
 
 const SESSION_GAP_S = 30 * 60;   // a listener who comes back within 30 minutes is still the same listening session
+const CLOUD = /google|amazon|aws|microsoft|azure|digitalocean|ovh|hetzner|linode|akamai|oracle|alibaba|tencent|vultr|choopa|leaseweb|contabo|scaleway|cloudflare|fastly|m247|datacamp|hostinger|godaddy|ionos/i;
+// "via google.com · Comcast" or "Google Cloud · data center": where the connection came from
+function originText(r) {
+  const bits = [];
+  if (r.referer && !/(^|\.)mind4metal\.com$/.test(r.referer)) bits.push('via ' + r.referer);
+  if (r.network) bits.push(r.network);
+  return bits.join(' · ');
+}
+const isCloud = r => !!r.network && CLOUD.test(r.network);
 const whoOf = r => r.listener || `${r.country}|${r.region}|${r.city}`;
 
 async function fetchLive() {
@@ -237,6 +246,7 @@ async function fetchLive() {
     if (!e) { e = { ...row, devices: new Set() }; byWho.set(k, e); }
     if (row.page !== 'stream') { e.page = row.page; if (row.city) Object.assign(e, { city: row.city, region: row.region, lat: row.lat, lon: row.lon }); }
     if (row.device) e.devices.add(row.device);
+    for (const f of ['network', 'asn', 'referer', 'ua']) if (!e[f] && row[f]) e[f] = row[f];
     e.first_seen = Math.min(e.first_seen, row.first_seen);
     e.you = e.you || row.you;
   }
@@ -286,6 +296,7 @@ function groupLog(rows) {
       g.last = Math.max(g.last, end);
       g.sources.add(r.source);
       if (r.device) g.devices.add(r.device);
+      for (const f of ['network', 'asn', 'referer', 'ua']) if (!g[f] && r[f]) g[f] = r[f];
       if (r.city && (r.source === 'web' || !g.city)) Object.assign(g, { city: r.city, region: r.region, lat: r.lat, lon: r.lon });
       g.you = g.you || r.you;
     }
@@ -353,9 +364,10 @@ function renderNow() {
   const rows = live.map(r => `
     <tr class="${r.you ? 'you' : ''}">
       <td><span class="flag">${flag(r.country)}</span><span class="loc">${esc(placeText(r) || countryName(r.country))}</span>${r.you ? '<span class="badge b-you">You</span>' : ''}
-        <div class="sub">${esc(countryName(r.country))}${r.page === 'mini' ? ' · mini player' : r.page === 'stream' ? '' : ' · website'}</div></td>
+        ${isCloud(r) ? '<span class="badge b-app" title="Connected from a data center, likely a server or bot">Data center</span>' : ''}
+        <div class="sub">${esc(countryName(r.country))}${r.page === 'mini' ? ' · mini player' : r.page === 'stream' ? '' : ' · website'}${originText(r) ? ' · ' + esc(originText(r)) : ''}</div></td>
       <td class="mono">${fmtDur(liveData.now - r.first_seen)}</td>
-      <td class="sub">${esc(r.device || '')}</td>
+      <td class="sub" title="${esc(r.ua || '')}">${esc(r.device || '')}</td>
     </tr>`);
   body.innerHTML = rows.length ? rows.join('') : `<tr><td colspan="3" class="empty">Nobody is listening right now.</td></tr>`;
   const total = (liveData?.live || []).length;
@@ -381,9 +393,10 @@ function renderLog(groups) {
     html += `<tr class="${g.you ? 'you' : ''}">
       <td class="mono">${t}</td>
       <td><span class="flag">${flag(g.country)}</span><span class="loc">${esc(placeText(g) || countryName(g.country))}</span>${g.you ? '<span class="badge b-you">You</span>' : ''}
-        <div class="sub">${esc(countryName(g.country))}</div></td>
+        ${isCloud(g) ? '<span class="badge b-app" title="Connected from a data center, likely a server or bot">Data center</span>' : ''}
+        <div class="sub">${esc(countryName(g.country))}${originText(g) ? ' · ' + esc(originText(g)) : ''}</div></td>
       <td class="mono">${fmtDur(g.seconds)}${g.live ? ' <span class="sub">so far</span>' : ''}</td>
-      <td>${how}${g.device ? `<div class="sub">${esc(g.device)}</div>` : ''}</td>
+      <td>${how}${g.device ? `<div class="sub" title="${esc(g.ua || '')}">${esc(g.device)}</div>` : ''}</td>
     </tr>`;
   }
   body.innerHTML = html;
