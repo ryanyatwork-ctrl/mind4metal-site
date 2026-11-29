@@ -20,6 +20,7 @@ const LOG_RETENTION_DAYS = 400;     // keep the log a little over a year
 const BYTES_PER_SECOND = 24000;     // 192 kbps MP3
 const MAX_LIVE_PER_IP = 4;
 const STREAM_HOSTS = new Set(['radio.mind4metal.com']);
+const MONITOR_UA = /Mind4Metal-StreamWatch|UptimeRobot|Pingdom|StatusCake|BetterUptime|Better Stack|Uptime-Kuma|HetrixTools|Site24x7|Freshping|monitor|healthcheck/i;
 const OPEN_UNTIL = 4102444800;      // last_seen for a stream connection that is still open (year 2100)
 const STREAM_STUCK_S = 24 * 3600;   // an open stream row older than this is treated as ended
 
@@ -284,6 +285,8 @@ async function handleStream(request, env, ctx) {
   const isListen = request.method === 'GET' && /\.mp3$|^\/stream/.test(new URL(request.url).pathname);
   const upstream = await fetch(request);
   if (!isListen || !upstream.ok || !upstream.body) return upstream;
+  // Uptime checks (the station's own Stream Watch, monitoring services) are not listeners.
+  if (MONITOR_UA.test(request.headers.get('User-Agent') || '')) return upstream;
 
   const sid = 's-' + (request.headers.get('CF-Ray') || crypto.randomUUID());
   const started = nowS();
