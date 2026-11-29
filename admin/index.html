@@ -585,7 +585,7 @@ async function refreshListenerPanel() {
   }).join('') : `<tr><td colspan="3" style="padding:20px 10px;color:var(--text-muted);font-size:13px;">Nobody on the website player right now.</td></tr>`;
   const unlocated = total == null ? 0 : Math.max(0, total - live.length);
   document.getElementById('geoNote').textContent = unlocated
-    ? `${unlocated} listener${unlocated === 1 ? ' is' : 's are'} on an app or another player. They show up on the map and in the log once they stop listening.`
+    ? `${unlocated} listener${unlocated === 1 ? ' is' : 's are'} connected before tracking started, or through a link that bypasses mind4metal.com. They show up once they reconnect.`
     : '';
 }
 
