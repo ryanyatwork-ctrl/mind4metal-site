@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Mind4Metal · Listeners</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="/optimized/Mind4Metal_Dragon-256.png">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&family=Barlow+Condensed:wght@300;400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --fire:#ff5500;--fire2:#ff8800;--fire-glow:rgba(255,85,0,0.4);
+  --bg:#07080a;--bg2:#0d0f13;--bg3:#12151b;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#dde1e8;--text-dim:rgba(221,225,232,0.6);--text-muted:rgba(221,225,232,0.32);
+  --green:#00e676;--blue:#3a7bd5;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Barlow Condensed',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:64px;
+  background:linear-gradient(180deg,rgba(5,6,8,0.98),rgba(10,12,16,0.96));border-bottom:1px solid rgba(255,85,0,0.22);
+  position:sticky;top:0;z-index:1000;backdrop-filter:blur(16px);}
+.hd-left{display:flex;align-items:center;gap:12px;}
+.hd-left img{height:40px;filter:drop-shadow(0 0 8px rgba(255,85,0,0.5));}
+.hd-title{font-family:'Oswald',sans-serif;font-size:18px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;}
+.hd-title span{color:var(--fire2);}
+.hd-right{display:flex;align-items:center;gap:10px;}
+.back-btn{padding:6px 14px;border-radius:3px;background:rgba(0,0,0,0.4);border:1px solid var(--border2);font-size:11px;font-weight:600;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);text-decoration:none;}
+.back-btn:hover{color:var(--fire2);border-color:rgba(255,85,0,0.4);}
+.mono{font-family:'Share Tech Mono',monospace;}
+.last-update{font-size:11px;color:var(--text-muted);}
+.page{max-width:1200px;margin:0 auto;padding:28px 24px 60px;}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:24px;}
+.stat-card{background:linear-gradient(160deg,var(--bg3),var(--bg2));border:1px solid var(--border);border-radius:6px;padding:18px 20px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--fire),transparent);opacity:.6;}
+.stat-label{font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;}
+.stat-value{font-family:'Oswald',sans-serif;font-size:36px;font-weight:700;color:#fff;line-height:1;}
+.stat-value.fire{color:var(--fire2);} .stat-value.green{color:var(--green);}
+.stat-sub{font-size:12px;color:var(--text-muted);margin-top:4px;letter-spacing:.04em;}
+.fire-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--fire);box-shadow:0 0 8px var(--fire);margin-right:7px;animation:pulse 1.6s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.sec{background:var(--bg2);border:1px solid var(--border);border-radius:6px;margin-bottom:22px;overflow:hidden;}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--border);background:rgba(0,0,0,0.25);}
+.sec-title{font-family:'Oswald',sans-serif;font-size:14px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;}
+.sec-badge{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);}
+.sec-body{padding:16px 20px;}
+#map{height:420px;background:#0a0d12;}
+.leaflet-container{background:#0a0d12;font-family:'Barlow Condensed',sans-serif;}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#12151b;color:var(--text);border:1px solid var(--border2);}
+.leaflet-popup-content{font-size:14px;line-height:1.35;margin:10px 14px;}
+.pin-live{width:16px;height:16px;border-radius:50%;background:var(--fire);box-shadow:0 0 0 4px rgba(255,85,0,.25),0 0 18px var(--fire);animation:pulse 1.6s infinite;}
+.pin-you{background:var(--blue);box-shadow:0 0 0 4px rgba(58,123,213,.25),0 0 14px var(--blue);}
+.legend{display:flex;gap:18px;flex-wrap:wrap;padding:10px 20px;font-size:12px;color:var(--text-dim);border-top:1px solid var(--border);}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;}
+.tab{padding:5px 12px;border-radius:3px;border:1px solid var(--border2);background:rgba(0,0,0,.35);color:var(--text-dim);
+  font:600 11px 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;}
+.tab.on{color:#fff;border-color:rgba(255,85,0,.6);background:rgba(255,85,0,.15);}
+label.chk{font-size:12px;color:var(--text-dim);display:flex;align-items:center;gap:6px;cursor:pointer;}
+table{width:100%;border-collapse:collapse;}
+th{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--text-muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);}
+td{padding:10px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:15px;vertical-align:top;}
+tr.you td{opacity:.55;}
+.loc{font-weight:600;color:#fff;}
+.sub{font-size:12px;color:var(--text-muted);letter-spacing:.03em;}
+.badge{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:2px 7px;border-radius:3px;margin-left:6px;vertical-align:1px;}
+.b-you{background:rgba(58,123,213,.2);color:#8fb6ff;border:1px solid rgba(58,123,213,.45);}
+.b-web{background:rgba(255,85,0,.14);color:var(--fire2);border:1px solid rgba(255,85,0,.35);}
+.b-app{background:rgba(255,255,255,.06);color:var(--text-dim);border:1px solid var(--border2);}
+.day-row td{background:rgba(255,255,255,.025);font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--fire2);padding:8px 10px;}
+.empty{padding:18px 4px;color:var(--text-muted);font-size:14px;}
+.note{font-size:13px;color:var(--text-muted);padding:10px 0 2px;line-height:1.45;}
+.flag{font-size:18px;margin-right:6px;vertical-align:-2px;}
+@media(max-width:700px){.stat-grid{grid-template-columns:1fr 1fr;}#map{height:300px;}.page{padding:18px 12px 40px;}td{font-size:14px;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd-left">
+    <img src="/optimized/Mind4Metal_Dragon-256.png" alt="">
+    <div class="hd-title">Mind4Metal <span>Listeners</span></div>
+  </div>
+  <div class="hd-right">
+    <div class="last-update mono">Updated: <span id="updated">—</span></div>
+    <a href="/admin/" class="back-btn">← Admin</a>
+  </div>
+</header>
+
+<div class="page">
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-label"><span class="fire-dot"></span>Listening now</div>
+      <div class="stat-value fire" id="sNow">—</div>
+      <div class="stat-sub" id="sNowSub">From the stream</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Located now</div>
+      <div class="stat-value" id="sLocated">—</div>
+      <div class="stat-sub" id="sLocatedSub">On the website player</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Countries</div>
+      <div class="stat-value green" id="sCountries">—</div>
+      <div class="stat-sub" id="sCountriesSub">In the selected range</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Listeners</div>
+      <div class="stat-value" id="sPeople">—</div>
+      <div class="stat-sub" id="sPeopleSub">In the selected range</div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-title">🌍 Where they're listening</div>
+      <div class="tabs" id="rangeTabs">
+        <button class="tab" data-days="1">24 hours</button>
+        <button class="tab on" data-days="7">7 days</button>
+        <button class="tab" data-days="30">30 days</button>
+        <button class="tab" data-days="365">Year</button>
+      </div>
+    </div>
+    <div id="map"></div>
+    <div class="legend">
+      <span><i style="background:var(--fire);box-shadow:0 0 8px var(--fire)"></i>Listening right now</span>
+      <span><i style="background:rgba(255,136,0,.45)"></i>Listened in the selected range</span>
+      <span><i style="background:var(--blue)"></i>You</span>
+      <label class="chk"><input type="checkbox" id="hideMe"> Hide my own listening</label>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-title">🔥 Right now</div>
+      <div class="sec-badge" id="nowBadge">—</div>
+    </div>
+    <div class="sec-body">
+      <table>
+        <thead><tr><th>Location</th><th>Listening for</th><th>Device</th></tr></thead>
+        <tbody id="nowBody"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody>
+      </table>
+      <div class="note" id="nowNote"></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-title">📜 Listener log</div>
+      <div class="sec-badge" id="logBadge">—</div>
+    </div>
+    <div class="sec-body">
+      <table>
+        <thead><tr><th>Time</th><th>Location</th><th>Listened</th><th>How</th></tr></thead>
+        <tbody id="logBody"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+      </table>
+      <div class="note">
+        Website listeners are logged the moment they press play. Listeners in apps and other players
+        (VLC, TuneIn, smart speakers) are logged from Cloudflare's stream records, which appear after
+        they stop listening, usually within 10 to 20 minutes. Kept for about a year. No IP addresses are stored.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const STATUS_URL = 'https://radio.mind4metal.com/status-json.xsl';
+const API = '/admin/listeners/api';
+const POLL_MS = 20000;
+
+// Approximate country centres, used when Cloudflare gives a country but no city.
+const CC = {US:[39.8,-98.6],CA:[56.1,-106.3],MX:[23.6,-102.6],BR:[-14.2,-51.9],AR:[-38.4,-63.6],CL:[-35.7,-71.5],CO:[4.6,-74.3],PE:[-9.2,-75.0],VE:[6.4,-66.6],EC:[-1.8,-78.2],UY:[-32.5,-55.8],PY:[-23.4,-58.4],BO:[-16.3,-63.6],CR:[9.7,-83.8],PA:[8.5,-80.8],GT:[15.8,-90.2],DO:[18.7,-70.2],PR:[18.2,-66.6],CU:[21.5,-77.8],JM:[18.1,-77.3],
+GB:[54.0,-2.5],IE:[53.4,-8.2],FR:[46.2,2.2],DE:[51.2,10.5],NL:[52.1,5.3],BE:[50.5,4.5],LU:[49.8,6.1],CH:[46.8,8.2],AT:[47.5,14.6],IT:[41.9,12.6],ES:[40.5,-3.7],PT:[39.4,-8.2],DK:[56.3,9.5],NO:[60.5,8.5],SE:[60.1,18.6],FI:[61.9,25.7],IS:[64.96,-19.0],
+PL:[51.9,19.1],CZ:[49.8,15.5],SK:[48.7,19.7],HU:[47.2,19.5],RO:[45.9,24.97],BG:[42.7,25.5],GR:[39.1,21.8],HR:[45.1,15.2],SI:[46.2,14.995],RS:[44.0,21.0],BA:[43.9,17.7],ME:[42.7,19.4],MK:[41.6,21.7],AL:[41.2,20.2],
+EE:[58.6,25.0],LV:[56.9,24.6],LT:[55.2,23.9],UA:[48.4,31.2],BY:[53.7,27.95],MD:[47.4,28.4],RU:[61.5,105.3],TR:[38.96,35.2],CY:[35.1,33.4],MT:[35.9,14.4],GE:[42.3,43.4],AM:[40.1,45.0],AZ:[40.1,47.6],KZ:[48.0,66.9],
+IL:[31.0,34.9],JO:[30.6,36.2],LB:[33.9,35.9],SA:[23.9,45.1],AE:[23.4,53.8],QA:[25.4,51.2],KW:[29.3,47.5],BH:[26.0,50.6],OM:[21.5,55.9],IR:[32.4,53.7],IQ:[33.2,43.7],EG:[26.8,30.8],MA:[31.8,-7.1],DZ:[28.0,1.7],TN:[33.9,9.5],
+ZA:[-30.6,22.9],NG:[9.1,8.7],KE:[-0.02,37.9],GH:[7.9,-1.0],ET:[9.1,40.5],TZ:[-6.4,34.9],UG:[1.4,32.3],
+IN:[20.6,78.96],PK:[30.4,69.3],BD:[23.7,90.4],LK:[7.9,80.8],NP:[28.4,84.1],CN:[35.9,104.2],JP:[36.2,138.3],KR:[35.9,127.8],TW:[23.7,120.96],HK:[22.3,114.2],MN:[46.9,103.8],
+TH:[15.9,100.99],VN:[14.1,108.3],MY:[4.2,101.98],SG:[1.35,103.8],ID:[-0.8,113.9],PH:[12.9,121.8],KH:[12.6,104.99],
+AU:[-25.3,133.8],NZ:[-40.9,174.9]};
+
+const regionNames = (() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }); } catch { return null; } })();
+const countryName = c => (c && regionNames ? (regionNames.of(c.toUpperCase()) || c) : (c || 'Unknown'));
+const flag = c => (c && /^[A-Za-z]{2}$/.test(c)) ? String.fromCodePoint(...[...c.toUpperCase()].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : '🌐';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const fmtDur = s => { s = Math.max(0, Math.round(s || 0)); if (s < 60) return s ? '<1 min' : '—'; const m = Math.round(s / 60); if (m < 60) return m + ' min'; const h = Math.floor(m / 60); return h + ' h ' + (m % 60) + ' min'; };
+const placeText = r => [r.city, r.region && r.region !== r.city ? r.region : ''].filter(Boolean).join(', ');
+function coords(r) {
+  if (typeof r.lat === 'number' && Math.abs(r.lat) <= 90 && typeof r.lon === 'number') return [r.lat, r.lon];
+  const c = CC[(r.country || '').toUpperCase()];
+  return c ? [c[0], c[1]] : null;
+}
+
+let map, liveLayer, logLayer;
+let days = 7, hideMe = false;
+let liveData = null, logRows = [], icecastCount = null;
+try { hideMe = localStorage.getItem('m4mHideMe') === '1'; } catch {}
+
+function initMap() {
+  map = L.map('map', { worldCopyJump: true, zoomControl: true, attributionControl: true }).setView([30, 0], 2);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 12, subdomains: 'abcd',
+    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+  }).addTo(map);
+  logLayer = L.layerGroup().addTo(map);
+  liveLayer = L.layerGroup().addTo(map);
+}
+
+async function fetchIcecast() {
+  try {
+    const r = await fetch(`${STATUS_URL}?_=${Date.now()}`, { cache: 'no-store' });
+    const buf = await r.arrayBuffer();
+    let j = null;
+    for (const enc of ['utf-8', 'windows-1252']) { try { j = JSON.parse(new TextDecoder(enc).decode(buf)); break; } catch {} }
+    const src = Array.isArray(j?.icestats?.source) ? j.icestats.source[0] : j?.icestats?.source;
+    icecastCount = src ? (parseInt(src.listeners) || 0) : null;
+  } catch { icecastCount = null; }
+}
+
+async function fetchLive() {
+  const r = await fetch(`${API}/live`, { cache: 'no-store', credentials: 'same-origin' });
+  if (!r.ok) throw new Error('live ' + r.status);
+  liveData = await r.json();
+}
+
+async function fetchLog() {
+  const r = await fetch(`${API}/log?days=${days}`, { cache: 'no-store', credentials: 'same-origin' });
+  if (!r.ok) throw new Error('log ' + r.status);
+  logRows = (await r.json()).rows || [];
+}
+
+// One entry per listener per day: website and stream records of the same person are merged.
+function groupLog(rows) {
+  const groups = new Map();
+  for (const r of rows) {
+    if (hideMe && r.you) continue;
+    const d = new Date(r.bucket * 1000);
+    const dayKey = d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+    const who = r.listener || `${r.country}|${r.region}|${r.city}`;
+    const key = dayKey + '#' + who;
+    let g = groups.get(key);
+    if (!g) {
+      g = { dayKey, dayTs: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), first: r.bucket, last: r.bucket,
+            country: r.country, region: r.region, city: r.city, lat: r.lat, lon: r.lon,
+            web: 0, stream: 0, sources: new Set(), device: r.device || '', you: r.you, listener: r.listener };
+      groups.set(key, g);
+    }
+    g.first = Math.min(g.first, r.bucket);
+    g.last = Math.max(g.last, r.bucket);
+    g.sources.add(r.source);
+    if (r.source === 'web') { g.web += r.seconds || 0; if (r.city) { g.city = r.city; g.region = r.region; g.lat = r.lat; g.lon = r.lon; } if (r.device) g.device = r.device; }
+    else { g.stream += r.seconds || 0; if (!g.city && r.city) { g.city = r.city; g.region = r.region; g.lat = r.lat; g.lon = r.lon; } }
+    g.you = g.you || r.you;
+  }
+  return [...groups.values()].map(g => ({ ...g, seconds: Math.max(g.web, g.stream) })).sort((a, b) => b.first - a.first);
+}
+
+function renderStats(groups) {
+  const live = (liveData?.live || []).filter(r => !(hideMe && r.you));
+  document.getElementById('sNow').textContent = icecastCount ?? '—';
+  document.getElementById('sNowSub').textContent = icecastCount == null ? 'Stream status unavailable' : 'From the stream';
+  document.getElementById('sLocated').textContent = live.length;
+  const unlocated = icecastCount == null ? null : Math.max(0, icecastCount - (liveData?.live || []).length);
+  document.getElementById('sLocatedSub').textContent = unlocated ? `${unlocated} in apps or other players` : 'On the website player';
+  const countries = new Set(groups.map(g => (g.country || '').toUpperCase()).filter(Boolean));
+  live.forEach(r => r.country && countries.add(r.country.toUpperCase()));
+  document.getElementById('sCountries').textContent = countries.size || '—';
+  const people = new Set(groups.map(g => g.listener || (g.country + g.city)));
+  document.getElementById('sPeople').textContent = people.size || '—';
+  const label = days === 1 ? 'Last 24 hours' : days === 365 ? 'Last year' : `Last ${days} days`;
+  document.getElementById('sCountriesSub').textContent = label;
+  document.getElementById('sPeopleSub').textContent = label + (hideMe ? ', without you' : '');
+}
+
+function renderMap(groups) {
+  liveLayer.clearLayers();
+  logLayer.clearLayers();
+  // log: one dot per place, sized by number of listeners there
+  const places = new Map();
+  for (const g of groups) {
+    const c = coords(g); if (!c) continue;
+    const k = c[0].toFixed(2) + ',' + c[1].toFixed(2);
+    const p = places.get(k) || { c, n: 0, you: true, label: placeText(g) || countryName(g.country), country: g.country, secs: 0 };
+    p.n++; p.secs += g.seconds; p.you = p.you && g.you;
+    places.set(k, p);
+  }
+  for (const p of places.values()) {
+    L.circleMarker(p.c, {
+      radius: Math.min(18, 5 + p.n * 2), weight: 1,
+      color: p.you ? '#3a7bd5' : '#ff8800', fillColor: p.you ? '#3a7bd5' : '#ff8800', fillOpacity: .35, opacity: .7,
+    }).bindPopup(`<b>${flag(p.country)} ${esc(p.label)}</b><br>${esc(countryName(p.country))}<br>${p.n} listener${p.n === 1 ? '' : 's'} · ${fmtDur(p.secs)}`)
+      .addTo(logLayer);
+  }
+  for (const r of (liveData?.live || [])) {
+    if (hideMe && r.you) continue;
+    const c = coords(r); if (!c) continue;
+    const icon = L.divIcon({ className: '', html: `<div class="pin-live${r.you ? ' pin-you' : ''}"></div>`, iconSize: [16, 16], iconAnchor: [8, 8] });
+    L.marker(c, { icon, zIndexOffset: 1000 })
+      .bindPopup(`<b>${flag(r.country)} ${esc(placeText(r) || countryName(r.country))}</b><br>${esc(countryName(r.country))}<br>Listening now · ${fmtDur(liveData.now - r.first_seen)}${r.you ? '<br><i>You</i>' : ''}`)
+      .addTo(liveLayer);
+  }
+}
+
+function renderNow() {
+  const body = document.getElementById('nowBody');
+  const live = (liveData?.live || []).filter(r => !(hideMe && r.you));
+  const rows = live.map(r => `
+    <tr class="${r.you ? 'you' : ''}">
+      <td><span class="flag">${flag(r.country)}</span><span class="loc">${esc(placeText(r) || countryName(r.country))}</span>${r.you ? '<span class="badge b-you">You</span>' : ''}
+        <div class="sub">${esc(countryName(r.country))}${r.page === 'mini' ? ' · mini player' : ''}</div></td>
+      <td class="mono">${fmtDur(liveData.now - r.first_seen)}</td>
+      <td class="sub">${esc(r.device || '')}</td>
+    </tr>`);
+  body.innerHTML = rows.length ? rows.join('') : `<tr><td colspan="3" class="empty">Nobody on the website player right now.</td></tr>`;
+  const total = (liveData?.live || []).length;
+  const unlocated = icecastCount == null ? null : Math.max(0, icecastCount - total);
+  document.getElementById('nowBadge').textContent = icecastCount == null ? `${total} located` : `${total} of ${icecastCount} located`;
+  // recent stream connections from apps (last 3 hours) give a hint for the unlocated ones
+  const recentApps = groupLog((liveData?.recent || []).filter(r => r.source === 'stream'))
+    .filter(g => !g.sources.has('web'));
+  let note = '';
+  if (unlocated) {
+    note = `${unlocated} listener${unlocated === 1 ? ' is' : 's are'} on an app or another player. Cloudflare reports where they are once they stop listening.`;
+    if (recentApps.length) {
+      const where = recentApps.slice(0, 6).map(g => `${flag(g.country)} ${esc(placeText(g) || countryName(g.country))}`).join(' · ');
+      note += ` Tuned in through apps in the last 3 hours: ${where}.`;
+    }
+  }
+  document.getElementById('nowNote').innerHTML = note;
+}
+
+function renderLog(groups) {
+  const body = document.getElementById('logBody');
+  document.getElementById('logBadge').textContent = `${groups.length} listening session${groups.length === 1 ? '' : 's'}`;
+  if (!groups.length) {
+    body.innerHTML = `<tr><td colspan="4" class="empty">No listeners logged in this range yet. The log started when this page went live.</td></tr>`;
+    return;
+  }
+  let html = '', lastDay = '';
+  for (const g of groups.slice(0, 1500)) {
+    if (g.dayKey !== lastDay) { html += `<tr class="day-row"><td colspan="4">${esc(g.dayKey)}</td></tr>`; lastDay = g.dayKey; }
+    const t = new Date(g.first * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const how = g.sources.has('web') ? '<span class="badge b-web">Website</span>' : '<span class="badge b-app">App / player</span>';
+    html += `<tr class="${g.you ? 'you' : ''}">
+      <td class="mono">${t}</td>
+      <td><span class="flag">${flag(g.country)}</span><span class="loc">${esc(placeText(g) || countryName(g.country))}</span>${g.you ? '<span class="badge b-you">You</span>' : ''}
+        <div class="sub">${esc(countryName(g.country))}</div></td>
+      <td class="mono">${fmtDur(g.seconds)}</td>
+      <td>${how}${g.device ? `<div class="sub">${esc(g.device)}</div>` : ''}</td>
+    </tr>`;
+  }
+  body.innerHTML = html;
+}
+
+function renderAll() {
+  const groups = groupLog(logRows);
+  renderStats(groups);
+  renderMap(groups);
+  renderNow();
+  renderLog(groups);
+  document.getElementById('updated').textContent = new Date().toLocaleTimeString();
+}
+
+async function tick() {
+  await Promise.allSettled([fetchIcecast(), fetchLive()]);
+  renderAll();
+}
+
+async function loadRange(d) {
+  days = d;
+  document.querySelectorAll('#rangeTabs .tab').forEach(b => b.classList.toggle('on', +b.dataset.days === d));
+  try { await fetchLog(); } catch (e) { console.warn(e); }
+  renderAll();
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+  initMap();
+  const hm = document.getElementById('hideMe');
+  hm.checked = hideMe;
+  hm.addEventListener('change', () => { hideMe = hm.checked; try { localStorage.setItem('m4mHideMe', hideMe ? '1' : '0'); } catch {} renderAll(); });
+  document.querySelectorAll('#rangeTabs .tab').forEach(b => b.addEventListener('click', () => loadRange(+b.dataset.days)));
+  await Promise.allSettled([fetchIcecast(), fetchLive(), fetchLog()]);
+  renderAll();
+  setInterval(tick, POLL_MS);
+  setInterval(() => fetchLog().then(renderAll).catch(() => {}), 5 * 60 * 1000);
+});
+</script>
+</body>
+</html>

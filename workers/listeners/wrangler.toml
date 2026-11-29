@@ -1,0 +1,25 @@
+# Replaces the dashboard-made Worker of the same name.
+# Its existing variables and secrets (CF_API_TOKEN, CF_ZONE_ID, STREAM_HOST) are kept.
+name = "mind4metal-listener-geo"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+keep_vars = true
+
+routes = [
+  { pattern = "mind4metal.com/api/listeners/*", zone_name = "mind4metal.com" },
+  { pattern = "mind4metal.com/admin/listeners*", zone_name = "mind4metal.com" },
+]
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mind4metal-listeners"
+database_id = "9ec35ef9-0548-4ac8-bbc1-f9ee1a9e5773"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true

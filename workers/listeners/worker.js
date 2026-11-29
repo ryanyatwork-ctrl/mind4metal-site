@@ -1,0 +1,510 @@
+// mind4metal-listener-geo — live listener locations + private listener log
+//
+// Routes (see wrangler.toml):
+//   POST mind4metal.com/api/listeners/ping   public heartbeat from the site's player
+//   GET  mind4metal.com/admin/listeners      private page (behind Cloudflare Access)
+//   GET  mind4metal.com/admin/listeners/api/live
+//   GET  mind4metal.com/admin/listeners/api/log?days=30
+//   GET  <workers.dev>/listener-geo           legacy JSON (last 60 min by country), kept as-is
+//   cron every 10 min: pulls stream connections from Cloudflare analytics into the log
+//
+// Privacy: raw IPs are never stored. Each IP is salted + hashed so the same
+// listener can be grouped and Ryan's own connections can be marked "You".
+
+import PAGE_HTML from './page.html';
+
+const ACCESS_ISS_DEFAULT = 'https://bellevillesystems.cloudflareaccess.com';
+const ADMIN_HOSTS = new Set(['mind4metal.com', 'www.mind4metal.com']);
+const LIVE_WINDOW_S = 150;          // a web listener counts as "now" if pinged in the last 2.5 min
+const LOG_RETENTION_DAYS = 400;     // keep the log a little over a year
+const BYTES_PER_SECOND = 24000;     // 192 kbps MP3
+const MAX_LIVE_PER_IP = 4;
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, '') || '/';
+
+    try {
+      if (path === '/api/listeners/ping') return await handlePing(request, env);
+
+      if (path === '/admin/listeners' || path.startsWith('/admin/listeners/')) {
+        if (!ADMIN_HOSTS.has(url.hostname)) return text('Not found', 404);
+        const who = await verifyAccess(request, env);
+        if (!who) return text('Forbidden', 403);
+        if (path === '/admin/listeners') {
+          return new Response(PAGE_HTML, {
+            headers: {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Cache-Control': 'no-store',
+              'X-Robots-Tag': 'noindex',
+              'X-Frame-Options': 'SAMEORIGIN',
+            },
+          });
+        }
+        if (path === '/admin/listeners/api/live') return await handleLive(request, env, ctx);
+        if (path === '/admin/listeners/api/log') return await handleLog(request, env, url);
+        if (path === '/admin/listeners/api/refresh') {
+          const result = await pullStreamAnalytics(env);
+          return json(result);
+        }
+        return text('Not found', 404);
+      }
+
+      if (path === '/listener-geo' || path === '/') return await legacyGeo(env);
+      return text('Not found', 404);
+    } catch (err) {
+      return json({ ok: false, error: String(err?.message || err) }, 500);
+    }
+  },
+
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(runCron(env));
+  },
+};
+
+// ───────────────────────────── helpers ─────────────────────────────
+
+function text(body, status = 200) {
+  return new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
+
+function json(data, status = 200, extra = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra },
+  });
+}
+
+const nowS = () => Math.floor(Date.now() / 1000);
+
+async function getMeta(env, k) {
+  const row = await env.DB.prepare('SELECT v FROM meta WHERE k = ?').bind(k).first();
+  return row ? row.v : null;
+}
+
+async function setMeta(env, k, v) {
+  await env.DB.prepare('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v')
+    .bind(k, typeof v === 'string' ? v : JSON.stringify(v)).run();
+}
+
+let saltCache = null;
+async function salt(env) {
+  if (saltCache) return saltCache;
+  let s = await getMeta(env, 'salt');
+  if (!s) {
+    s = crypto.randomUUID() + crypto.randomUUID();
+    await env.DB.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?, ?)').bind('salt', s).run();
+    s = await getMeta(env, 'salt');
+  }
+  saltCache = s;
+  return s;
+}
+
+async function hashIp(env, ip) {
+  if (!ip) return '';
+  const data = new TextEncoder().encode((await salt(env)) + '|' + ip);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(digest)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function deviceFromUA(ua) {
+  ua = ua || '';
+  const mobile = /iPhone|iPad|Android|Mobile/i.test(ua);
+  let browser = 'Browser';
+  if (/Edg\//.test(ua)) browser = 'Edge';
+  else if (/OPR\/|Opera/.test(ua)) browser = 'Opera';
+  else if (/Firefox\//.test(ua)) browser = 'Firefox';
+  else if (/Chrome\//.test(ua)) browser = 'Chrome';
+  else if (/Safari\//.test(ua)) browser = 'Safari';
+  let os = '';
+  if (/iPhone|iPad/.test(ua)) os = 'iOS';
+  else if (/Android/.test(ua)) os = 'Android';
+  else if (/Windows/.test(ua)) os = 'Windows';
+  else if (/Mac OS X/.test(ua)) os = 'Mac';
+  else if (/Linux/.test(ua)) os = 'Linux';
+  return `${mobile ? 'Phone' : 'Computer'} · ${browser}${os ? ' on ' + os : ''}`;
+}
+
+// ───────────────────────── Cloudflare Access ─────────────────────────
+
+function b64urlToBytes(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+let certCache = { at: 0, keys: [] };
+async function accessKeys(iss) {
+  if (Date.now() - certCache.at < 3600_000 && certCache.keys.length) return certCache.keys;
+  const r = await fetch(`${iss}/cdn-cgi/access/certs`);
+  if (!r.ok) throw new Error('access_certs_' + r.status);
+  const j = await r.json();
+  certCache = { at: Date.now(), keys: j.keys || [] };
+  return certCache.keys;
+}
+
+function cookie(request, name) {
+  const c = request.headers.get('Cookie') || '';
+  const m = c.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'));
+  return m ? m[1] : null;
+}
+
+// Returns the signed-in email (or 'ok') when the request carries a valid Access JWT
+// from Ryan's team; null otherwise. Belt-and-braces: Access already blocks the path.
+async function verifyAccess(request, env) {
+  const token = request.headers.get('Cf-Access-Jwt-Assertion') || cookie(request, 'CF_Authorization');
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  let header, payload;
+  try {
+    header = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[0])));
+    payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[1])));
+  } catch { return null; }
+  const iss = (env.ACCESS_TEAM_DOMAIN || ACCESS_ISS_DEFAULT).replace(/\/+$/, '');
+  if (payload.iss !== iss) return null;
+  if (!payload.exp || payload.exp < nowS()) return null;
+  if (env.ACCESS_AUD) {
+    const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+    if (!aud.includes(env.ACCESS_AUD)) return null;
+  }
+  const keys = await accessKeys(iss);
+  const jwk = keys.find(k => k.kid === header.kid);
+  if (!jwk) return null;
+  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const ok = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5', key, b64urlToBytes(parts[2]),
+    new TextEncoder().encode(parts[0] + '.' + parts[1])
+  );
+  return ok ? (payload.email || 'ok') : null;
+}
+
+// ───────────────────────────── ping ─────────────────────────────
+
+async function handlePing(request, env) {
+  const cors = { 'Access-Control-Allow-Origin': 'https://mind4metal.com' };
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
+  }
+  if (request.method !== 'POST') return text('Method not allowed', 405);
+
+  const origin = request.headers.get('Origin');
+  if (origin && !/^https:\/\/(www\.)?mind4metal\.com$/.test(origin)) return text('Forbidden', 403);
+
+  let body = {};
+  try { body = JSON.parse(await request.text()); } catch {}
+  const sid = String(body.sid || '');
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(sid)) return json({ ok: false }, 400, cors);
+  const page = String(body.page || 'home').slice(0, 16);
+
+  const now = nowS();
+  const db = env.DB;
+
+  if (body.stop) {
+    const row = await db.prepare('SELECT first_seen FROM live WHERE sid = ?').bind(sid).first();
+    if (row) {
+      await db.batch([
+        db.prepare('UPDATE log SET seconds = ? WHERE sid = ?').bind(Math.max(0, now - row.first_seen), sid),
+        db.prepare('DELETE FROM live WHERE sid = ?').bind(sid),
+      ]);
+    }
+    return json({ ok: true }, 200, cors);
+  }
+
+  const existing = await db.prepare('SELECT first_seen, last_seen FROM live WHERE sid = ?').bind(sid).first();
+  if (existing) {
+    if (now - existing.last_seen < 25) return json({ ok: true, skipped: true }, 200, cors);
+    await db.batch([
+      db.prepare('UPDATE live SET last_seen = ? WHERE sid = ?').bind(now, sid),
+      db.prepare('UPDATE log SET seconds = ? WHERE sid = ?').bind(now - existing.first_seen, sid),
+    ]);
+    return json({ ok: true }, 200, cors);
+  }
+
+  const cf = request.cf || {};
+  const ipHash = await hashIp(env, request.headers.get('CF-Connecting-IP'));
+  const sameIp = await db.prepare('SELECT COUNT(*) AS n FROM live WHERE ip_hash = ? AND last_seen > ?')
+    .bind(ipHash, now - LIVE_WINDOW_S).first();
+  if ((sameIp?.n || 0) >= MAX_LIVE_PER_IP) return json({ ok: true, capped: true }, 200, cors);
+
+  const country = String(cf.country || '');
+  const region = String(cf.region || '');
+  const city = String(cf.city || '');
+  const lat = cf.latitude != null ? Number(cf.latitude) : null;
+  const lon = cf.longitude != null ? Number(cf.longitude) : null;
+  const device = deviceFromUA(request.headers.get('User-Agent'));
+
+  const stmts = [
+    db.prepare(`INSERT INTO live (sid, first_seen, last_seen, country, region, city, lat, lon, ip_hash, device, page)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(sid, now, now, country, region, city, lat, lon, ipHash, device, page),
+    db.prepare(`INSERT OR IGNORE INTO log (source, bucket, ip_hash, country, region, city, lat, lon, connections, seconds, device, sid)
+                VALUES ('web', ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?)`)
+      .bind(now, ipHash, country, region, city, lat, lon, device, sid),
+  ];
+  if (city && lat != null && lon != null) {
+    stmts.push(db.prepare('INSERT OR IGNORE INTO cities (k, lat, lon, tried) VALUES (?, ?, ?, 1)')
+      .bind(cityKey(country, region, city), lat, lon));
+  }
+  await db.batch(stmts);
+  return json({ ok: true }, 200, cors);
+}
+
+function cityKey(country, region, city) {
+  return `${country}|${region}|${city}`.toLowerCase();
+}
+
+// ─────────────────────────── admin api ───────────────────────────
+
+async function rememberAdminIp(request, env) {
+  const h = await hashIp(env, request.headers.get('CF-Connecting-IP'));
+  if (h) {
+    await env.DB.prepare('INSERT INTO admin_ips (ip_hash, last_seen) VALUES (?, ?) ON CONFLICT(ip_hash) DO UPDATE SET last_seen = excluded.last_seen')
+      .bind(h, nowS()).run();
+  }
+  return h;
+}
+
+async function adminHashes(env) {
+  const { results } = await env.DB.prepare('SELECT ip_hash FROM admin_ips').all();
+  return new Set((results || []).map(r => r.ip_hash));
+}
+
+async function handleLive(request, env, ctx) {
+  const myHash = await rememberAdminIp(request, env);
+  const mine = await adminHashes(env);
+  const now = nowS();
+  const { results: live } = await env.DB.prepare(
+    `SELECT sid, first_seen, last_seen, country, region, city, lat, lon, ip_hash, device, page
+       FROM live WHERE last_seen > ? ORDER BY first_seen ASC`
+  ).bind(now - LIVE_WINDOW_S).all();
+
+  const { results: recent } = await env.DB.prepare(
+    `SELECT source, bucket, ip_hash, country, region, city, lat, lon, connections, seconds, device
+       FROM log WHERE bucket > ? ORDER BY bucket DESC LIMIT 500`
+  ).bind(now - 3 * 3600).all();
+
+  const lastPull = await getMeta(env, 'last_pull');
+
+  // keep the log fresh when Ryan is looking, at most every 3 minutes
+  if (!lastPull || now - (JSON.parse(lastPull).at || 0) > 180) {
+    ctx.waitUntil(pullStreamAnalytics(env).catch(() => {}));
+  }
+
+  const strip = r => {
+    const { ip_hash, ...rest } = r;
+    return { ...rest, listener: ip_hash ? ip_hash.slice(0, 6) : '', you: !!ip_hash && mine.has(ip_hash), thisDevice: !!ip_hash && ip_hash === myHash };
+  };
+
+  return json({
+    ok: true,
+    now,
+    liveWindow: LIVE_WINDOW_S,
+    live: (live || []).map(strip),
+    recent: (recent || []).map(strip),
+    lastPull: lastPull ? JSON.parse(lastPull) : null,
+  });
+}
+
+async function handleLog(request, env, url) {
+  await rememberAdminIp(request, env);
+  const mine = await adminHashes(env);
+  const days = Math.min(LOG_RETENTION_DAYS, Math.max(1, parseInt(url.searchParams.get('days') || '30', 10) || 30));
+  const since = nowS() - days * 86400;
+  const { results } = await env.DB.prepare(
+    `SELECT source, bucket, ip_hash, country, region, city, lat, lon, connections, seconds, device
+       FROM log WHERE bucket > ? ORDER BY bucket DESC LIMIT 20000`
+  ).bind(since).all();
+  return json({
+    ok: true,
+    days,
+    rows: (results || []).map(r => {
+      const { ip_hash, ...rest } = r;
+      return { ...rest, listener: ip_hash ? ip_hash.slice(0, 6) : '', you: !!ip_hash && mine.has(ip_hash) };
+    }),
+  });
+}
+
+// ─────────────────────── stream analytics → log ───────────────────────
+
+const DIM_SETS = [
+  { name: 'ip+city', dims: ['datetimeFifteenMinutes', 'clientIP', 'clientCountryName', 'clientRegionName', 'clientCity'] },
+  { name: 'ip+country', dims: ['datetimeFifteenMinutes', 'clientIP', 'clientCountryName'] },
+  { name: 'country', dims: ['datetimeFifteenMinutes', 'clientCountryName'] },
+];
+const WINDOWS_H = [24, 6, 1];
+
+async function gql(env, query, variables) {
+  const r = await fetch('https://api.cloudflare.com/client/v4/graphql', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.CF_API_TOKEN}` },
+    body: JSON.stringify({ query, variables }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (j.errors && j.errors.length) throw new Error(j.errors.map(e => e.message).join('; ').slice(0, 300));
+  return j;
+}
+
+function streamQuery(dims, withBytes) {
+  return `query Listeners($zoneTag: string, $start: Time!, $end: Time!, $host: string!, $path: string!) {
+    viewer { zones(filter: { zoneTag: $zoneTag }) {
+      httpRequestsAdaptiveGroups(limit: 5000,
+        filter: { datetime_geq: $start, datetime_lt: $end, clientRequestHTTPHost: $host, clientRequestPath: $path }) {
+        count
+        ${withBytes ? 'sum { edgeResponseBytes }' : ''}
+        dimensions { ${dims.join(' ')} }
+      }
+    } }
+  }`;
+}
+
+async function pullStreamAnalytics(env) {
+  if (!env.CF_API_TOKEN || !env.CF_ZONE_ID) {
+    const res = { at: nowS(), ok: false, error: 'CF_API_TOKEN or CF_ZONE_ID missing' };
+    await setMeta(env, 'last_pull', res);
+    return res;
+  }
+  const host = env.STREAM_HOST || 'radio.mind4metal.com';
+  const path = env.STREAM_PATH || '/stream.mp3';
+  const end = new Date();
+
+  // remember which query shape worked last time so we don't retry failures every run
+  let preferred = null;
+  try { preferred = JSON.parse((await getMeta(env, 'gql_mode')) || 'null'); } catch {}
+  const attempts = [];
+  if (preferred) attempts.push(preferred);
+  for (const w of WINDOWS_H) for (const d of DIM_SETS) for (const b of [true, false]) {
+    if (!preferred || preferred.w !== w || preferred.d !== d.name || preferred.b !== b) attempts.push({ w, d: d.name, b });
+  }
+
+  const errors = [];
+  for (const a of attempts.slice(0, 8)) {
+    const set = DIM_SETS.find(d => d.name === a.d);
+    if (!set) continue;
+    const start = new Date(end.getTime() - a.w * 3600_000);
+    try {
+      const j = await gql(env, streamQuery(set.dims, a.b), {
+        zoneTag: env.CF_ZONE_ID, start: start.toISOString(), end: end.toISOString(), host, path,
+      });
+      const rows = j?.data?.viewer?.zones?.[0]?.httpRequestsAdaptiveGroups || [];
+      const written = await storeStreamRows(env, rows);
+      await setMeta(env, 'gql_mode', a);
+      const res = { at: nowS(), ok: true, mode: a, rows: rows.length, written };
+      await setMeta(env, 'last_pull', res);
+      return res;
+    } catch (e) {
+      errors.push(`${a.d}/${a.w}h/${a.b ? 'bytes' : 'count'}: ${e.message}`);
+    }
+  }
+  const res = { at: nowS(), ok: false, errors: errors.slice(0, 4) };
+  await setMeta(env, 'last_pull', res);
+  return res;
+}
+
+async function storeStreamRows(env, rows) {
+  if (!rows.length) return 0;
+  const db = env.DB;
+  const stmts = [];
+  for (const row of rows) {
+    const d = row.dimensions || {};
+    const bucket = Math.floor(Date.parse(d.datetimeFifteenMinutes) / 1000);
+    if (!bucket) continue;
+    const ipHash = d.clientIP ? await hashIp(env, d.clientIP) : '';
+    const bytes = row.sum?.edgeResponseBytes || 0;
+    const seconds = Math.round(bytes / BYTES_PER_SECOND);
+    stmts.push(db.prepare(
+      `INSERT INTO log (source, bucket, ip_hash, country, region, city, connections, seconds)
+       VALUES ('stream', ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(source, bucket, ip_hash, country, region, city) DO UPDATE SET
+         connections = excluded.connections, seconds = excluded.seconds
+       WHERE log.connections != excluded.connections OR log.seconds != excluded.seconds`
+    ).bind(bucket, ipHash, String(d.clientCountryName || ''), String(d.clientRegionName || ''), String(d.clientCity || ''),
+      row.count || 0, seconds));
+  }
+  for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
+  return stmts.length;
+}
+
+// ───────────────────────────── geocoding ─────────────────────────────
+
+async function geocodeMissing(env) {
+  const db = env.DB;
+  const { results } = await db.prepare(
+    `SELECT DISTINCT country, region, city FROM log WHERE lat IS NULL AND city != '' LIMIT 15`
+  ).all();
+  for (const r of results || []) {
+    const k = cityKey(r.country, r.region, r.city);
+    let c = await db.prepare('SELECT lat, lon, tried FROM cities WHERE k = ?').bind(k).first();
+    if (!c) {
+      let lat = null, lon = null;
+      try {
+        const qs = new URLSearchParams({ name: r.city, count: '10', language: 'en', format: 'json' });
+        const resp = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${qs}`);
+        const j = await resp.json();
+        const list = (j.results || []).filter(x => !r.country || (x.country_code || '').toUpperCase() === r.country.toUpperCase());
+        const reg = (r.region || '').toLowerCase();
+        const best = list.find(x => reg && (x.admin1 || '').toLowerCase() === reg) || list[0];
+        if (best) { lat = best.latitude; lon = best.longitude; }
+      } catch {}
+      await db.prepare('INSERT OR REPLACE INTO cities (k, lat, lon, tried) VALUES (?, ?, ?, 1)').bind(k, lat, lon).run();
+      c = { lat, lon };
+    }
+    if (c.lat != null) {
+      await db.prepare('UPDATE log SET lat = ?, lon = ? WHERE lat IS NULL AND lower(country) = ? AND lower(region) = ? AND lower(city) = ?')
+        .bind(c.lat, c.lon, r.country.toLowerCase(), r.region.toLowerCase(), r.city.toLowerCase()).run();
+    } else {
+      // no match: mark with NaN-safe sentinel so we stop retrying this city
+      await db.prepare('UPDATE log SET lat = 999, lon = 999 WHERE lat IS NULL AND lower(country) = ? AND lower(region) = ? AND lower(city) = ?')
+        .bind(r.country.toLowerCase(), r.region.toLowerCase(), r.city.toLowerCase()).run();
+    }
+  }
+}
+
+async function runCron(env) {
+  const now = nowS();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM live WHERE last_seen < ?').bind(now - 3600),
+    env.DB.prepare('DELETE FROM log WHERE bucket < ?').bind(now - LOG_RETENTION_DAYS * 86400),
+    env.DB.prepare('DELETE FROM admin_ips WHERE last_seen < ?').bind(now - 60 * 86400),
+  ]);
+  await pullStreamAnalytics(env);
+  await geocodeMissing(env).catch(() => {});
+}
+
+// ─────────────────── legacy /listener-geo (unchanged shape) ───────────────────
+
+async function legacyGeo(env) {
+  const end = new Date();
+  const start = new Date(end.getTime() - 60 * 60 * 1000);
+  const query = `query ListenerGeo($zoneTag: string, $start: Time!, $end: Time!, $host: string!) {
+    viewer { zones(filter: { zoneTag: $zoneTag }) {
+      httpRequestsAdaptiveGroups(limit: 500, orderBy: [count_DESC],
+        filter: { datetime_geq: $start, datetime_leq: $end, clientRequestHTTPHost: $host }) {
+        count
+        dimensions { clientCountryName clientRequestPath }
+      }
+    } }
+  }`;
+  let rows = [];
+  let error = null;
+  try {
+    const j = await gql(env, query, { zoneTag: env.CF_ZONE_ID, start: start.toISOString(), end: end.toISOString(), host: env.STREAM_HOST });
+    rows = j?.data?.viewer?.zones?.[0]?.httpRequestsAdaptiveGroups || [];
+  } catch (e) { error = e.message; }
+  const countries = {};
+  for (const r of rows) {
+    const code = r.dimensions?.clientCountryName || '??';
+    countries[code] = countries[code] || { countryCode: code, countryName: code, requests: 0 };
+    countries[code].requests += r.count || 0;
+  }
+  return new Response(JSON.stringify({
+    ok: !error, error, generatedAt: end.toISOString(), windowMinutes: 60,
+    totalCountries: Object.keys(countries).length,
+    countries: Object.values(countries).sort((a, b) => b.requests - a.requests),
+    locations: rows.map(r => ({ countryCode: r.dimensions?.clientCountryName, path: r.dimensions?.clientRequestPath, requests: r.count })),
+  }, null, 2), { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public,max-age=60' } });
+}
