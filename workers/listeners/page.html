@@ -220,17 +220,38 @@ async function fetchIcecast() {
   } catch { icecastCount = null; }
 }
 
+const SESSION_GAP_S = 30 * 60;   // a listener who comes back within 30 minutes is still the same listening session
+const whoOf = r => r.listener || `${r.country}|${r.region}|${r.city}`;
+
 async function fetchLive() {
   const r = await fetch(`${API}/live`, { cache: 'no-store', credentials: 'same-origin' });
   if (!r.ok) throw new Error('live ' + r.status);
   liveData = await r.json();
-  // Someone on the website player shows up twice (player ping + stream connection): keep the player row.
-  const web = {};
-  for (const row of liveData.live || []) if (row.page !== 'stream') web[row.listener] = (web[row.listener] || 0) + 1;
-  liveData.live = (liveData.live || []).filter(row => {
-    if (row.page !== 'stream' || !web[row.listener]) return true;
-    web[row.listener]--; return false;
-  });
+  // One entry per listener: their website ping, stream connection and any reconnects are merged,
+  // and "listening for" runs from the start of their current session, not their latest reconnect.
+  const recent = (liveData.recent || []).slice().sort((a, b) => a.bucket - b.bucket);
+  const byWho = new Map();
+  for (const row of liveData.live || []) {
+    const k = whoOf(row);
+    let e = byWho.get(k);
+    if (!e) { e = { ...row, devices: new Set() }; byWho.set(k, e); }
+    if (row.page !== 'stream') { e.page = row.page; if (row.city) Object.assign(e, { city: row.city, region: row.region, lat: row.lat, lon: row.lon }); }
+    if (row.device) e.devices.add(row.device);
+    e.first_seen = Math.min(e.first_seen, row.first_seen);
+    e.you = e.you || row.you;
+  }
+  for (const [k, e] of byWho) {
+    const mine = recent.filter(x => whoOf(x) === k && x.bucket <= e.first_seen);
+    let start = e.first_seen;
+    for (let i = mine.length - 1; i >= 0; i--) {
+      const end = mine[i].bucket + (mine[i].seconds || 0);
+      if (start - end > SESSION_GAP_S && start - mine[i].bucket > SESSION_GAP_S) break;
+      start = Math.min(start, mine[i].bucket);
+    }
+    e.first_seen = start;
+    e.device = [...e.devices].join(' · ');
+  }
+  liveData.live = [...byWho.values()].sort((a, b) => a.first_seen - b.first_seen);
 }
 
 async function fetchLog() {
@@ -239,30 +260,45 @@ async function fetchLog() {
   logRows = (await r.json()).rows || [];
 }
 
-// One entry per listener per day: website and stream records of the same person are merged.
+// One entry per listening session: a listener's website and stream records, and any reconnects
+// less than 30 minutes apart, are merged into one line with how long they listened.
 function groupLog(rows) {
-  const groups = new Map();
+  const now = liveData?.now || Math.floor(Date.now() / 1000);
+  const liveWho = new Set((liveData?.live || []).map(whoOf));
+  const byWho = new Map();
   for (const r of rows) {
     if (hideMe && r.you) continue;
-    const d = new Date(r.bucket * 1000);
-    const dayKey = d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
-    const who = r.listener || `${r.country}|${r.region}|${r.city}`;
-    const key = dayKey + '#' + who;
-    let g = groups.get(key);
-    if (!g) {
-      g = { dayKey, dayTs: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), first: r.bucket, last: r.bucket,
-            country: r.country, region: r.region, city: r.city, lat: r.lat, lon: r.lon,
-            web: 0, stream: 0, sources: new Set(), device: r.device || '', you: r.you, listener: r.listener };
-      groups.set(key, g);
-    }
-    g.first = Math.min(g.first, r.bucket);
-    g.last = Math.max(g.last, r.bucket);
-    g.sources.add(r.source);
-    if (r.source === 'web') { g.web += r.seconds || 0; if (r.city) { g.city = r.city; g.region = r.region; g.lat = r.lat; g.lon = r.lon; } if (r.device) g.device = r.device; }
-    else { g.stream += r.seconds || 0; if (!g.city && r.city) { g.city = r.city; g.region = r.region; g.lat = r.lat; g.lon = r.lon; } }
-    g.you = g.you || r.you;
+    const k = whoOf(r);
+    if (!byWho.has(k)) byWho.set(k, []);
+    byWho.get(k).push(r);
   }
-  return [...groups.values()].map(g => ({ ...g, seconds: Math.max(g.web, g.stream) })).sort((a, b) => b.first - a.first);
+  const sessions = [];
+  for (const [k, list] of byWho) {
+    list.sort((a, b) => a.bucket - b.bucket);
+    let g = null;
+    for (const r of list) {
+      const end = r.bucket + (r.seconds || 0);
+      if (!g || r.bucket - g.last > SESSION_GAP_S) {
+        g = { first: r.bucket, last: end, country: r.country, region: r.region, city: r.city, lat: r.lat, lon: r.lon,
+              sources: new Set(), devices: new Set(), you: false, listener: r.listener, who: k };
+        sessions.push(g);
+      }
+      g.last = Math.max(g.last, end);
+      g.sources.add(r.source);
+      if (r.device) g.devices.add(r.device);
+      if (r.city && (r.source === 'web' || !g.city)) Object.assign(g, { city: r.city, region: r.region, lat: r.lat, lon: r.lon });
+      g.you = g.you || r.you;
+    }
+  }
+  for (const g of sessions) {
+    // still listening: the session runs until now
+    if (liveWho.has(g.who) && now - g.last <= SESSION_GAP_S) { g.last = now; g.live = true; }
+    g.seconds = g.last - g.first;
+    g.device = [...g.devices].join(' · ');
+    const d = new Date(g.first * 1000);
+    g.dayKey = d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  return sessions.sort((a, b) => b.first - a.first);
 }
 
 function renderStats(groups) {
@@ -275,7 +311,7 @@ function renderStats(groups) {
   const countries = new Set(groups.map(g => (g.country || '').toUpperCase()).filter(Boolean));
   live.forEach(r => r.country && countries.add(r.country.toUpperCase()));
   document.getElementById('sCountries').textContent = countries.size || '—';
-  const people = new Set(groups.map(g => g.listener || (g.country + g.city)));
+  const people = new Set(groups.map(g => g.who));
   document.getElementById('sPeople').textContent = people.size || '—';
   const label = days === 1 ? 'Last 24 hours' : days === 365 ? 'Last year' : `Last ${days} days`;
   document.getElementById('sCountriesSub').textContent = label;
@@ -290,8 +326,8 @@ function renderMap(groups) {
   for (const g of groups) {
     const c = coords(g); if (!c) continue;
     const k = c[0].toFixed(2) + ',' + c[1].toFixed(2);
-    const p = places.get(k) || { c, n: 0, you: true, label: placeText(g) || countryName(g.country), country: g.country, secs: 0 };
-    p.n++; p.secs += g.seconds; p.you = p.you && g.you;
+    const p = places.get(k) || { c, who: new Set(), you: true, label: placeText(g) || countryName(g.country), country: g.country, secs: 0 };
+    p.who.add(g.who); p.n = p.who.size; p.secs += g.seconds; p.you = p.you && g.you;
     places.set(k, p);
   }
   for (const p of places.values()) {
@@ -346,7 +382,7 @@ function renderLog(groups) {
       <td class="mono">${t}</td>
       <td><span class="flag">${flag(g.country)}</span><span class="loc">${esc(placeText(g) || countryName(g.country))}</span>${g.you ? '<span class="badge b-you">You</span>' : ''}
         <div class="sub">${esc(countryName(g.country))}</div></td>
-      <td class="mono">${fmtDur(g.seconds)}</td>
+      <td class="mono">${fmtDur(g.seconds)}${g.live ? ' <span class="sub">so far</span>' : ''}</td>
       <td>${how}${g.device ? `<div class="sub">${esc(g.device)}</div>` : ''}</td>
     </tr>`;
   }

@@ -293,7 +293,9 @@ async function handleStream(request, env, ctx) {
   const opened = recordStreamOpen(env, request, sid, started).catch(() => {});
   ctx.waitUntil(opened);
 
-  const { readable, writable } = new TransformStream();
+  // IdentityTransformStream is native: the audio is piped without running any JavaScript per chunk,
+  // so a long listen costs no CPU time and the connection isn't cut by the Worker's limits.
+  const { readable, writable } = new IdentityTransformStream();
   const done = upstream.body.pipeTo(writable).catch(() => {});
   ctx.waitUntil(done.then(() => opened).then(() => recordStreamClose(env, sid, started)).catch(() => {}));
 
@@ -311,6 +313,11 @@ async function recordStreamOpen(env, request, sid, now) {
   const lon = cf.longitude != null ? Number(cf.longitude) : null;
   const device = deviceFromUA(request.headers.get('User-Agent'));
   const stmts = [
+    // A player that reconnects is the same listener: close their earlier connection so it isn't counted twice.
+    db.prepare(`UPDATE log SET seconds = MAX(seconds, ? - bucket)
+                 WHERE sid IN (SELECT sid FROM live WHERE page = 'stream' AND ip_hash = ? AND device = ?)`)
+      .bind(now, ipHash, device),
+    db.prepare("DELETE FROM live WHERE page = 'stream' AND ip_hash = ? AND device = ?").bind(ipHash, device),
     db.prepare(`INSERT OR REPLACE INTO live (sid, first_seen, last_seen, country, region, city, lat, lon, ip_hash, device, page)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stream')`)
       .bind(sid, now, OPEN_UNTIL, country, region, city, lat, lon, ipHash, device),
@@ -539,9 +546,18 @@ async function geocodeMissing(env) {
   }
 }
 
+const STALE_STREAMS = `WITH st AS (
+    SELECT sid, first_seen, LEAD(first_seen) OVER (PARTITION BY ip_hash, device ORDER BY first_seen) AS nxt
+      FROM live WHERE page = 'stream')`;
+
 async function runCron(env) {
   const now = nowS();
   await env.DB.batch([
+    // keep only the newest stream connection per listener; earlier ones ended when the next began
+    env.DB.prepare(`${STALE_STREAMS}
+      UPDATE log SET seconds = MAX(seconds, (SELECT nxt - st.first_seen FROM st WHERE st.sid = log.sid))
+       WHERE sid IN (SELECT sid FROM st WHERE nxt IS NOT NULL)`),
+    env.DB.prepare(`DELETE FROM live WHERE sid IN (${STALE_STREAMS} SELECT sid FROM st WHERE nxt IS NOT NULL)`),
     env.DB.prepare('DELETE FROM live WHERE last_seen < ?').bind(now - 3600),
     env.DB.prepare("DELETE FROM live WHERE page = 'stream' AND first_seen < ?").bind(now - STREAM_STUCK_S),
     env.DB.prepare('DELETE FROM log WHERE bucket < ?').bind(now - LOG_RETENTION_DAYS * 86400),
