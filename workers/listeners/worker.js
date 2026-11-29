@@ -5,7 +5,6 @@
 //   GET  mind4metal.com/admin/listeners      private page (behind Cloudflare Access)
 //   GET  mind4metal.com/admin/listeners/api/live
 //   GET  mind4metal.com/admin/listeners/api/log?days=30
-//   GET  <workers.dev>/listener-geo           legacy JSON (last 60 min by country), kept as-is
 //   cron every 10 min: pulls stream connections from Cloudflare analytics into the log
 //
 // Privacy: raw IPs are never stored. Each IP is salted + hashed so the same
@@ -51,7 +50,6 @@ export default {
         return text('Not found', 404);
       }
 
-      if (path === '/listener-geo' || path === '/') return await legacyGeo(env);
       return text('Not found', 404);
     } catch (err) {
       return json({ ok: false, error: String(err?.message || err) }, 500);
@@ -475,36 +473,4 @@ async function runCron(env) {
   await geocodeMissing(env).catch(() => {});
 }
 
-// ─────────────────── legacy /listener-geo (unchanged shape) ───────────────────
 
-async function legacyGeo(env) {
-  const end = new Date();
-  const start = new Date(end.getTime() - 60 * 60 * 1000);
-  const query = `query ListenerGeo($zoneTag: string, $start: Time!, $end: Time!, $host: string!) {
-    viewer { zones(filter: { zoneTag: $zoneTag }) {
-      httpRequestsAdaptiveGroups(limit: 500, orderBy: [count_DESC],
-        filter: { datetime_geq: $start, datetime_leq: $end, clientRequestHTTPHost: $host }) {
-        count
-        dimensions { clientCountryName clientRequestPath }
-      }
-    } }
-  }`;
-  let rows = [];
-  let error = null;
-  try {
-    const j = await gql(env, query, { zoneTag: env.CF_ZONE_ID, start: start.toISOString(), end: end.toISOString(), host: env.STREAM_HOST });
-    rows = j?.data?.viewer?.zones?.[0]?.httpRequestsAdaptiveGroups || [];
-  } catch (e) { error = e.message; }
-  const countries = {};
-  for (const r of rows) {
-    const code = r.dimensions?.clientCountryName || '??';
-    countries[code] = countries[code] || { countryCode: code, countryName: code, requests: 0 };
-    countries[code].requests += r.count || 0;
-  }
-  return new Response(JSON.stringify({
-    ok: !error, error, generatedAt: end.toISOString(), windowMinutes: 60,
-    totalCountries: Object.keys(countries).length,
-    countries: Object.values(countries).sort((a, b) => b.requests - a.requests),
-    locations: rows.map(r => ({ countryCode: r.dimensions?.clientCountryName, path: r.dimensions?.clientRequestPath, requests: r.count })),
-  }, null, 2), { headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public,max-age=60' } });
-}

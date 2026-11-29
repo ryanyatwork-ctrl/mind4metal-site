@@ -3,7 +3,8 @@
 name = "mind4metal-listener-geo"
 main = "worker.js"
 compatibility_date = "2026-11-01"
-workers_dev = true
+workers_dev = false
+preview_urls = false
 keep_vars = true
 
 routes = [
