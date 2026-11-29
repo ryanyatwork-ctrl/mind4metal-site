@@ -5,7 +5,8 @@
 //   GET  mind4metal.com/admin/listeners      private page (behind Cloudflare Access)
 //   GET  mind4metal.com/admin/listeners/api/live
 //   GET  mind4metal.com/admin/listeners/api/log?days=30
-//   cron every 10 min: pulls stream connections from Cloudflare analytics into the log
+//   radio.mind4metal.com/stream*             pass-through: notes where each stream connection comes from
+//   cron every 10 min: tidies old rows (Cloudflare analytics pull only if USE_GRAPHQL=1)
 //
 // Privacy: raw IPs are never stored. Each IP is salted + hashed so the same
 // listener can be grouped and Ryan's own connections can be marked "You".
@@ -18,11 +19,16 @@ const LIVE_WINDOW_S = 150;          // a web listener counts as "now" if pinged 
 const LOG_RETENTION_DAYS = 400;     // keep the log a little over a year
 const BYTES_PER_SECOND = 24000;     // 192 kbps MP3
 const MAX_LIVE_PER_IP = 4;
+const STREAM_HOSTS = new Set(['radio.mind4metal.com']);
+const OPEN_UNTIL = 4102444800;      // last_seen for a stream connection that is still open (year 2100)
+const STREAM_STUCK_S = 24 * 3600;   // an open stream row older than this is treated as ended
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
+
+    if (STREAM_HOSTS.has(url.hostname)) return handleStream(request, env, ctx);
 
     try {
       if (path === '/api/listeners/ping') return await handlePing(request, env);
@@ -106,8 +112,20 @@ async function hashIp(env, ip) {
   return [...new Uint8Array(digest)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+const PLAYERS = [
+  [/VLC|LibVLC/i, 'VLC'], [/AppleCoreMedia|iTunes|Music\//i, 'Apple Music / iTunes'], [/Winamp/i, 'Winamp'],
+  [/foobar/i, 'foobar2000'], [/Sonos/i, 'Sonos'], [/Alexa|Echo|AmazonEcho/i, 'Alexa'], [/TuneIn/i, 'TuneIn'],
+  [/Roku/i, 'Roku'], [/Chromecast|CrKey/i, 'Chromecast'], [/RadioGarden|Radio Garden/i, 'Radio Garden'],
+  [/myTuner/i, 'myTuner'], [/Streema/i, 'Streema'], [/Kodi|XBMC/i, 'Kodi'], [/mpv/i, 'mpv'], [/MPlayer/i, 'MPlayer'],
+  [/Lavf|FFmpeg/i, 'FFmpeg player'], [/Windows-Media-Player|NSPlayer/i, 'Windows Media Player'],
+  [/Dalvik|ExoPlayer|stagefright/i, 'Android app'], [/CFNetwork/i, 'iPhone / Mac app'],
+];
 function deviceFromUA(ua) {
   ua = ua || '';
+  if (!/Mozilla\//.test(ua)) {
+    for (const [re, name] of PLAYERS) if (re.test(ua)) return name;
+    return ua ? 'App or player' : 'Unknown player';
+  }
   const mobile = /iPhone|iPad|Android|Mobile/i.test(ua);
   let browser = 'Browser';
   if (/Edg\//.test(ua)) browser = 'Edge';
@@ -256,6 +274,62 @@ function cityKey(country, region, city) {
   return `${country}|${region}|${city}`.toLowerCase();
 }
 
+// ──────────────────────────── stream ────────────────────────────
+// Sits in front of radio.mind4metal.com/stream*. The audio passes straight through
+// untouched (no JS runs per chunk); the Worker only notes where the connection came
+// from when it opens, and how long it lasted when it closes.
+
+async function handleStream(request, env, ctx) {
+  ctx.passThroughOnException();
+  const isListen = request.method === 'GET' && /\.mp3$|^\/stream/.test(new URL(request.url).pathname);
+  const upstream = await fetch(request);
+  if (!isListen || !upstream.ok || !upstream.body) return upstream;
+
+  const sid = 's-' + (request.headers.get('CF-Ray') || crypto.randomUUID());
+  const started = nowS();
+  const opened = recordStreamOpen(env, request, sid, started).catch(() => {});
+  ctx.waitUntil(opened);
+
+  const { readable, writable } = new TransformStream();
+  const done = upstream.body.pipeTo(writable).catch(() => {});
+  ctx.waitUntil(done.then(() => opened).then(() => recordStreamClose(env, sid, started)).catch(() => {}));
+
+  return new Response(readable, { status: upstream.status, statusText: upstream.statusText, headers: upstream.headers });
+}
+
+async function recordStreamOpen(env, request, sid, now) {
+  const db = env.DB;
+  const cf = request.cf || {};
+  const ipHash = await hashIp(env, request.headers.get('CF-Connecting-IP'));
+  const country = String(cf.country || '');
+  const region = String(cf.region || '');
+  const city = String(cf.city || '');
+  const lat = cf.latitude != null ? Number(cf.latitude) : null;
+  const lon = cf.longitude != null ? Number(cf.longitude) : null;
+  const device = deviceFromUA(request.headers.get('User-Agent'));
+  const stmts = [
+    db.prepare(`INSERT OR REPLACE INTO live (sid, first_seen, last_seen, country, region, city, lat, lon, ip_hash, device, page)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stream')`)
+      .bind(sid, now, OPEN_UNTIL, country, region, city, lat, lon, ipHash, device),
+    db.prepare(`INSERT OR IGNORE INTO log (source, bucket, ip_hash, country, region, city, lat, lon, connections, seconds, device, sid)
+                VALUES ('stream', ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?)`)
+      .bind(now, ipHash, country, region, city, lat, lon, device, sid),
+  ];
+  if (city && lat != null && lon != null) {
+    stmts.push(db.prepare('INSERT OR IGNORE INTO cities (k, lat, lon, tried) VALUES (?, ?, ?, 1)')
+      .bind(cityKey(country, region, city), lat, lon));
+  }
+  await db.batch(stmts);
+}
+
+async function recordStreamClose(env, sid, started) {
+  const secs = Math.max(0, nowS() - started);
+  await env.DB.batch([
+    env.DB.prepare('UPDATE log SET seconds = ? WHERE sid = ?').bind(secs, sid),
+    env.DB.prepare('DELETE FROM live WHERE sid = ?').bind(sid),
+  ]);
+}
+
 // ─────────────────────────── admin api ───────────────────────────
 
 async function rememberAdminIp(request, env) {
@@ -289,7 +363,7 @@ async function handleLive(request, env, ctx) {
   const lastPull = await getMeta(env, 'last_pull');
 
   // keep the log fresh when Ryan is looking, at most every 3 minutes
-  if (!lastPull || now - (JSON.parse(lastPull).at || 0) > 180) {
+  if (env.USE_GRAPHQL === '1' && (!lastPull || now - (JSON.parse(lastPull).at || 0) > 180)) {
     ctx.waitUntil(pullStreamAnalytics(env).catch(() => {}));
   }
 
@@ -466,10 +540,11 @@ async function runCron(env) {
   const now = nowS();
   await env.DB.batch([
     env.DB.prepare('DELETE FROM live WHERE last_seen < ?').bind(now - 3600),
+    env.DB.prepare("DELETE FROM live WHERE page = 'stream' AND first_seen < ?").bind(now - STREAM_STUCK_S),
     env.DB.prepare('DELETE FROM log WHERE bucket < ?').bind(now - LOG_RETENTION_DAYS * 86400),
     env.DB.prepare('DELETE FROM admin_ips WHERE last_seen < ?').bind(now - 60 * 86400),
   ]);
-  await pullStreamAnalytics(env);
+  if (env.USE_GRAPHQL === '1') await pullStreamAnalytics(env);
   await geocodeMissing(env).catch(() => {});
 }
 

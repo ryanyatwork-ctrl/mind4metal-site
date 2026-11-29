@@ -10,6 +10,7 @@ keep_vars = true
 routes = [
   { pattern = "mind4metal.com/api/listeners/*", zone_name = "mind4metal.com" },
   { pattern = "mind4metal.com/admin/listeners*", zone_name = "mind4metal.com" },
+  { pattern = "radio.mind4metal.com/stream*", zone_name = "mind4metal.com" },
 ]
 
 [triggers]

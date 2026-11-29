@@ -98,7 +98,7 @@ tr.you td{opacity:.55;}
     <div class="stat-card">
       <div class="stat-label">Located now</div>
       <div class="stat-value" id="sLocated">—</div>
-      <div class="stat-sub" id="sLocatedSub">On the website player</div>
+      <div class="stat-sub" id="sLocatedSub">Website, apps and players</div>
     </div>
     <div class="stat-card">
       <div class="stat-label">Countries</div>
@@ -156,9 +156,9 @@ tr.you td{opacity:.55;}
         <tbody id="logBody"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
       </table>
       <div class="note">
-        Website listeners are logged the moment they press play. Listeners in apps and other players
-        (VLC, TuneIn, smart speakers) are logged from Cloudflare's stream records, which appear after
-        they stop listening, usually within 10 to 20 minutes. Kept for about a year. No IP addresses are stored.
+        Every listener is logged the moment they tune in, on the website or in an app or player
+        (VLC, TuneIn, smart speakers). Locations are approximate, usually the nearest city.
+        Kept for about a year. No IP addresses are stored.
       </div>
     </div>
   </div>
@@ -200,10 +200,11 @@ try { hideMe = localStorage.getItem('m4mHideMe') === '1'; } catch {}
 
 function initMap() {
   map = L.map('map', { worldCopyJump: true, zoomControl: true, attributionControl: true }).setView([30, 0], 2);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    maxZoom: 12, subdomains: 'abcd',
-    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+  const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
+  L.tileLayer(esri + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 16, attribution: 'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
   }).addTo(map);
+  L.tileLayer(esri + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(map);
   logLayer = L.layerGroup().addTo(map);
   liveLayer = L.layerGroup().addTo(map);
 }
@@ -223,6 +224,13 @@ async function fetchLive() {
   const r = await fetch(`${API}/live`, { cache: 'no-store', credentials: 'same-origin' });
   if (!r.ok) throw new Error('live ' + r.status);
   liveData = await r.json();
+  // Someone on the website player shows up twice (player ping + stream connection): keep the player row.
+  const web = {};
+  for (const row of liveData.live || []) if (row.page !== 'stream') web[row.listener] = (web[row.listener] || 0) + 1;
+  liveData.live = (liveData.live || []).filter(row => {
+    if (row.page !== 'stream' || !web[row.listener]) return true;
+    web[row.listener]--; return false;
+  });
 }
 
 async function fetchLog() {
@@ -263,7 +271,7 @@ function renderStats(groups) {
   document.getElementById('sNowSub').textContent = icecastCount == null ? 'Stream status unavailable' : 'From the stream';
   document.getElementById('sLocated').textContent = live.length;
   const unlocated = icecastCount == null ? null : Math.max(0, icecastCount - (liveData?.live || []).length);
-  document.getElementById('sLocatedSub').textContent = unlocated ? `${unlocated} in apps or other players` : 'On the website player';
+  document.getElementById('sLocatedSub').textContent = unlocated ? `${unlocated} tuned in before tracking began` : 'Website, apps and players';
   const countries = new Set(groups.map(g => (g.country || '').toUpperCase()).filter(Boolean));
   live.forEach(r => r.country && countries.add(r.country.toUpperCase()));
   document.getElementById('sCountries').textContent = countries.size || '—';
@@ -309,25 +317,16 @@ function renderNow() {
   const rows = live.map(r => `
     <tr class="${r.you ? 'you' : ''}">
       <td><span class="flag">${flag(r.country)}</span><span class="loc">${esc(placeText(r) || countryName(r.country))}</span>${r.you ? '<span class="badge b-you">You</span>' : ''}
-        <div class="sub">${esc(countryName(r.country))}${r.page === 'mini' ? ' · mini player' : ''}</div></td>
+        <div class="sub">${esc(countryName(r.country))}${r.page === 'mini' ? ' · mini player' : r.page === 'stream' ? '' : ' · website'}</div></td>
       <td class="mono">${fmtDur(liveData.now - r.first_seen)}</td>
       <td class="sub">${esc(r.device || '')}</td>
     </tr>`);
-  body.innerHTML = rows.length ? rows.join('') : `<tr><td colspan="3" class="empty">Nobody on the website player right now.</td></tr>`;
+  body.innerHTML = rows.length ? rows.join('') : `<tr><td colspan="3" class="empty">Nobody is listening right now.</td></tr>`;
   const total = (liveData?.live || []).length;
   const unlocated = icecastCount == null ? null : Math.max(0, icecastCount - total);
   document.getElementById('nowBadge').textContent = icecastCount == null ? `${total} located` : `${total} of ${icecastCount} located`;
-  // recent stream connections from apps (last 3 hours) give a hint for the unlocated ones
-  const recentApps = groupLog((liveData?.recent || []).filter(r => r.source === 'stream'))
-    .filter(g => !g.sources.has('web'));
   let note = '';
-  if (unlocated) {
-    note = `${unlocated} listener${unlocated === 1 ? ' is' : 's are'} on an app or another player. Cloudflare reports where they are once they stop listening.`;
-    if (recentApps.length) {
-      const where = recentApps.slice(0, 6).map(g => `${flag(g.country)} ${esc(placeText(g) || countryName(g.country))}`).join(' · ');
-      note += ` Tuned in through apps in the last 3 hours: ${where}.`;
-    }
-  }
+  if (unlocated) note = `${unlocated} more on the stream than shown here. Anyone who tuned in before this page went live shows up after they reconnect.`;
   document.getElementById('nowNote').innerHTML = note;
 }
 
