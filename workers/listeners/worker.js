@@ -5,7 +5,8 @@
 //   GET  mind4metal.com/admin/listeners      private page (behind Cloudflare Access)
 //   GET  mind4metal.com/admin/listeners/api/live
 //   GET  mind4metal.com/admin/listeners/api/log?days=30
-//   radio.mind4metal.com/stream*             pass-through: notes where each stream connection comes from
+//   (radio.mind4metal.com is NOT routed here any more — proxying the audio blew the free-plan CPU limit;
+//    stream listeners come from Cloudflare analytics instead, see USE_GRAPHQL in wrangler.toml)
 //   cron every 10 min: tidies old rows (Cloudflare analytics pull only if USE_GRAPHQL=1)
 //
 // Privacy: raw IPs are never stored. Each IP is salted + hashed so the same
@@ -29,7 +30,9 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
-    if (STREAM_HOSTS.has(url.hostname)) return handleStream(request, env, ctx);
+    // Safety net: if a radio.mind4metal.com route is ever re-added, pass the audio straight through
+    // with no tracking work, so long listens can't hit the CPU limit and cut out.
+    if (STREAM_HOSTS.has(url.hostname)) return fetch(request);
 
     try {
       if (path === '/api/listeners/ping') return await handlePing(request, env);
@@ -434,7 +437,9 @@ const DIM_SETS = [
   { name: 'ip+country', dims: ['datetimeFifteenMinutes', 'clientIP', 'clientCountryName'] },
   { name: 'country', dims: ['datetimeFifteenMinutes', 'clientCountryName'] },
 ];
-const WINDOWS_H = [24, 6, 1];
+// Each run only re-reads the last couple of hours (the cron runs every 10 min, so that overlaps safely).
+// A 24 h window meant re-hashing and re-writing every row each run, which blew the free-plan CPU limit.
+const WINDOWS_H = [2, 1];
 
 async function gql(env, query, variables) {
   const r = await fetch('https://api.cloudflare.com/client/v4/graphql', {
@@ -474,6 +479,7 @@ async function pullStreamAnalytics(env) {
   let preferred = null;
   try { preferred = JSON.parse((await getMeta(env, 'gql_mode')) || 'null'); } catch {}
   const attempts = [];
+  if (preferred && !WINDOWS_H.includes(preferred.w)) preferred = null; // forget an old 24 h preference
   if (preferred) attempts.push(preferred);
   for (const w of WINDOWS_H) for (const d of DIM_SETS) for (const b of [true, false]) {
     if (!preferred || preferred.w !== w || preferred.d !== d.name || preferred.b !== b) attempts.push({ w, d: d.name, b });
@@ -507,11 +513,16 @@ async function storeStreamRows(env, rows) {
   if (!rows.length) return 0;
   const db = env.DB;
   const stmts = [];
+  const hashes = new Map(); // same IP shows up in many 15-min buckets: hash it once
   for (const row of rows) {
     const d = row.dimensions || {};
     const bucket = Math.floor(Date.parse(d.datetimeFifteenMinutes) / 1000);
     if (!bucket) continue;
-    const ipHash = d.clientIP ? await hashIp(env, d.clientIP) : '';
+    let ipHash = '';
+    if (d.clientIP) {
+      ipHash = hashes.get(d.clientIP);
+      if (ipHash === undefined) { ipHash = await hashIp(env, d.clientIP); hashes.set(d.clientIP, ipHash); }
+    }
     const bytes = row.sum?.edgeResponseBytes || 0;
     const seconds = Math.round(bytes / BYTES_PER_SECOND);
     stmts.push(db.prepare(

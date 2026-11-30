@@ -10,8 +10,12 @@ keep_vars = true
 routes = [
   { pattern = "mind4metal.com/api/listeners/*", zone_name = "mind4metal.com" },
   { pattern = "mind4metal.com/admin/listeners*", zone_name = "mind4metal.com" },
-  { pattern = "radio.mind4metal.com/stream*", zone_name = "mind4metal.com" },
 ]
+
+# The radio stream is no longer routed through this Worker (it hit the free-plan CPU limit).
+# Stream listeners are pulled from Cloudflare analytics by the cron instead.
+[vars]
+USE_GRAPHQL = "1"
 
 [triggers]
 crons = ["*/10 * * * *"]
