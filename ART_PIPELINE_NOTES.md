@@ -11,11 +11,20 @@ its album folder. Discogs / iTunes / Last.fm only fill tracks with neither.
   bug where the repaired-spelling retry never ran.
 - **Mini player** (`miniplayer.html`): used to skip the manifest entirely and
   go straight to Discogs. Now manifest first, like the main page.
-- **Art Worker** (`worker-changes/mind4metal-art-resolver.LIBRARY-FIRST.js`):
-  live source plus a library-first step that reads `art-manifest.json` before
-  any KV entry or online lookup. The Instagram now-playing poster on the
-  streaming PC calls this Worker, so this also fixes the Instagram feed.
-  Deploy by pasting into the dashboard editor (no new bindings).
+- **Art Worker** (`worker-changes/mind4metal-art-resolver.DEPLOY.js`, the one
+  to paste; supersedes `mind4metal-art-worker.DEPLOY.js`, which turns
+  LOW_KV_MODE off): live source plus
+  - a library-first step that reads `art-manifest.json` before any old KV
+    entry or online lookup. The Instagram now-playing poster on the streaming
+    PC calls this Worker, so this also fixes the Instagram feed;
+  - `POST/DELETE /api/art/override` for the admin page's Fix button, so a Fix
+    reaches every listener, not just the browser it was made in. A Fix wins
+    over the library in the Worker. Needs the `ADMIN_API_TOKEN` secret, and the
+    admin page's "Publish token" must hold the same value.
+  LOW_KV_MODE stays true; only a Fix writes to KV. Note: the website checks the
+  manifest before the Worker, so a Fix only shows on the site for tracks the
+  library has no art for. To replace a library cover on the site, fix the art
+  in the file or folder and rerun the library rebuild.
 - **Library rebuild** (`tools/publish-library-art.py`): scans the music
   library, embedded art first, then folder art (cover/folder/front/albumart),
   writes `art/library/*.webp` + `art-manifest.json`. Refuses to write if it

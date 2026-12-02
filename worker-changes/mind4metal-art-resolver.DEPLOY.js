@@ -1,22 +1,25 @@
-// mind4metal-art-resolver — LIBRARY ART FIRST (2026-11-28)
+// mind4metal-art-resolver — COMBINED DEPLOY (2026-12-02)
 //
-// This is the LIVE Worker source as pulled from Cloudflare on 2026-11-28,
-// with one change: before any online lookup, /api/art/resolve now checks the
-// station's own art manifest (https://mind4metal.com/art-manifest.json), the
-// covers taken from each track's embedded art or album folder. Discogs and
-// iTunes are only used for tracks the library has no art for.
+// Full drop-in for the mind4metal-art-resolver Worker. It is the live source
+// (pulled from Cloudflare 2026-11-28) with two additions:
 //
-// Because the Instagram now-playing poster on the streaming PC gets its covers
-// from this same endpoint, this one change fixes the Instagram feed too.
+//   1. The station's own art comes first. /api/art/resolve checks
+//      https://mind4metal.com/art-manifest.json (covers taken from each
+//      track's embedded art or album folder) before Discogs or iTunes.
+//      The Instagram now-playing poster uses this endpoint, so it gets the
+//      station's own covers too.
+//   2. POST/DELETE /api/art/override, so the admin page's Fix button
+//      publishes for every listener instead of only the browser it was
+//      clicked in. A manual fix beats the library and every online lookup.
 //
-// Everything else (LOW_KV_MODE, recent tracks, KV caching, overrides) is
-// unchanged from the live Worker. Library hits are never written to KV, so
-// this adds no KV writes.
+// Kept as is: LOW_KV_MODE = true (no KV writes from lookups; only an admin
+// Fix writes one KV entry), recent tracks, hardcoded ART_OVERRIDES.
 //
 // DEPLOY (Cloudflare dashboard):
 //   Workers & Pages -> mind4metal-art-resolver -> Edit code ->
 //   replace everything with this file -> Deploy.
-//   No new bindings or secrets are needed.
+//   Settings -> Variables and Secrets -> Add -> type Secret,
+//   name ADMIN_API_TOKEN, value = the admin publish token.
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -27,6 +30,10 @@ export default {
 
     if (url.pathname === '/api/art/resolve') {
       return handleResolve(request, env, url, ctx);
+    }
+
+    if (url.pathname === '/api/art/override') {
+      return handleOverride(request, env);
     }
 
     if (url.pathname === '/api/recent') {
@@ -86,8 +93,8 @@ const ART_OVERRIDES = {
 function corsHeaders() {
   return {
     'Access-Control-Allow-Origin':  '*',
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Cache-Control':                LOW_KV_MODE ? 'public, max-age=300' : 'no-store',
     'Content-Type':                 'application/json; charset=utf-8',
   };
@@ -675,6 +682,63 @@ async function searchITunesTrack(artist, title) {
   };
 }
 
+// ── Instant manual art publish from /admin ───────────────────────────────────
+// POST   {artist, title, url, album?, displayArtist?, displayTitle?} -> write
+// POST   {artist, title, clear:true} or DELETE -> remove the manual override
+// Auth: Authorization: Bearer <ADMIN_API_TOKEN>  (Worker secret)
+async function handleOverride(request, env) {
+  if (request.method !== 'POST' && request.method !== 'DELETE') {
+    return json({ ok: false, error: 'method_not_allowed' }, { status: 405 });
+  }
+  if (!env.ADMIN_API_TOKEN) {
+    return json({ ok: false, error: 'override_not_configured' }, { status: 503 });
+  }
+  const auth = request.headers.get('Authorization') || '';
+  if (auth !== `Bearer ${env.ADMIN_API_TOKEN}`) {
+    return json({ ok: false, error: 'unauthorized' }, { status: 401 });
+  }
+
+  let body;
+  try { body = await request.json(); }
+  catch { return json({ ok: false, error: 'invalid_json' }, { status: 400 }); }
+
+  const artist = String(body.artist || '').trim();
+  const title  = String(body.title  || '').trim();
+  if (!artist || !title) {
+    return json({ ok: false, error: 'artist and title are required' }, { status: 400 });
+  }
+  const tKey = trackKey(artist, title);
+
+  if (request.method === 'DELETE' || body.clear) {
+    await env.ART_CACHE.delete(tKey);
+    return json({ ok: true, cleared: true });
+  }
+
+  const artUrl = String(body.url || '').trim();
+  if (!/^https:\/\//i.test(artUrl)) {
+    return json(
+      { ok: false, error: 'url must be a public https image URL (for uploaded files use Export manifest instead)' },
+      { status: 400 }
+    );
+  }
+
+  const stored = {
+    url: artUrl,
+    source: 'manual',
+    artist,
+    title,
+    entry: {
+      artist: String(body.displayArtist || '').trim() || artist,
+      title:  String(body.displayTitle  || '').trim() || title,
+      album:  String(body.album || '').trim(),
+      art: artUrl,
+    },
+    checkedAt: new Date().toISOString(),
+  };
+  await env.ART_CACHE.put(tKey, JSON.stringify(stored)); // no TTL — permanent until cleared
+  return json({ ok: true, ...stored, cache: 'kv-manual-write' }, { headers: { 'Cache-Control': 'no-store' } });
+}
+
 async function handleResolve(_request, env, url, ctx) {
   const artist = (url.searchParams.get('artist') || '').trim();
   const title  = (url.searchParams.get('title')  || '').trim();
@@ -690,6 +754,12 @@ async function handleResolve(_request, env, url, ctx) {
     return json({ ok: true, ...stored, cache: 'manual-override-no-kv-write' });
   }
 
+  // A Fix published from the admin page beats everything else.
+  const cached = await env.ART_CACHE.get(tKey, { type: 'json' });
+  if (cached?.source === 'manual' && cached.url) {
+    return json({ ok: true, ...cached, cache: 'kv-manual' });
+  }
+
   // The station's own art beats everything online, including old KV entries
   // that were resolved through Discogs/iTunes before this change.
   try {
@@ -701,7 +771,6 @@ async function handleResolve(_request, env, url, ctx) {
     // Fall through to the online lookups.
   }
 
-  const cached = await env.ART_CACHE.get(tKey, { type: 'json' });
   if (cached?.source === 'miss') {
     return json({ ok: false, ...cached, cache: 'kv-miss-hit' });
   }
