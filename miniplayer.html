@@ -83,7 +83,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
 </div>
 
 <audio id="audio" preload="none"></audio>
-<script src="m4m-art.js"></script>
+<script src="m4m-art.js?v=1.2.0"></script>
 <script>
 const STREAM_URL  = 'https://radio.mind4metal.com/stream.mp3';
 const STATUS_URL  = 'https://radio.mind4metal.com/status-json.xsl';
@@ -308,7 +308,7 @@ async function fetchArtLastFm(artist, title) {
   return null;
 }
 
-// Full art chain: Cloudflare Worker (iTunes) → Last.fm
+// Full art chain: library manifest (own art) → Cloudflare Worker → Last.fm
 async function resolveArt(artist, title) {
   const key = `${artist}|||${title}`.toLowerCase();
   if (artCache.has(key)) return artCache.get(key);
@@ -321,8 +321,19 @@ async function resolveArt(artist, title) {
     ? window.M4MArt.stripTitleQualifiers(searchTitle)
     : searchTitle;
 
-  // 1. Cloudflare Worker (iTunes-backed, KV-cached) — sends full title; Worker strips qualifiers internally
-  try {
+  // 1. The station's own art from the library manifest always wins.
+  if (window.M4MArt) {
+    try {
+      let res = await window.M4MArt.resolveArt({ artist, title });
+      if (!res?.url && (searchArtist !== artist || searchTitle !== title)) {
+        res = await window.M4MArt.resolveArt({ artist: searchArtist, title: searchTitle });
+      }
+      if (res?.url) url = res.url;
+    } catch {}
+  }
+
+  // 2. Cloudflare Worker (Discogs / iTunes) — only when the library has no art.
+  if (!url) try {
     const r = await fetch(
       `${ART_API_URL}?artist=${encodeURIComponent(searchArtist)}&title=${encodeURIComponent(searchTitle)}`,
       { cache: 'no-store' }
@@ -333,7 +344,7 @@ async function resolveArt(artist, title) {
     }
   } catch {}
 
-  // 2. Last.fm fallback — uses qualifier-stripped title for better match rate
+  // 3. Last.fm fallback — uses qualifier-stripped title for better match rate
   if (!url) {
     url = await fetchArtLastFm(searchArtist, cleanSearchTitle);
   }

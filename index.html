@@ -444,7 +444,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
 <audio id="audio" preload="none" playsinline x-webkit-airplay="allow"></audio>
 
 <!-- Art manifest resolver — must load before main script -->
-<script src="m4m-art.js"></script>
+<script src="m4m-art.js?v=1.2.0"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -644,8 +644,9 @@ async function fetchArtLastFm(artist, title) {
 }
 
 // Full art resolution chain:
-//   1. Local manifest (M4MArt — instant, no network)
-//   2. Cloudflare Worker → iTunes (reliable, KV-cached)
+//   1. Local manifest (M4MArt) — the station's own art, taken from each
+//      track's embedded cover or its album folder. Always wins.
+//   2. Cloudflare Worker → Discogs / iTunes (only for tracks not in the library manifest)
 //   3. Last.fm (broad coverage fallback)
 async function resolveArtUrl(artist, title) {
   const key = `${artist}|||${title}`.toLowerCase();
@@ -663,8 +664,12 @@ async function resolveArtUrl(artist, title) {
   // 1. Manifest
   if (window.M4MArt) {
     try {
-      const res = await window.M4MArt.resolveArt({ artist, title })
-        || await window.M4MArt.resolveArt({ artist: searchArtist, title: searchTitle });
+      // resolveArt always returns an object (a miss is { url: null }), so
+      // check the url before falling back to the repaired spelling.
+      let res = await window.M4MArt.resolveArt({ artist, title });
+      if (!res?.url && (searchArtist !== artist || searchTitle !== title)) {
+        res = await window.M4MArt.resolveArt({ artist: searchArtist, title: searchTitle });
+      }
       if (res?.url) url = res.url;
     } catch {}
   }
