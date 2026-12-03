@@ -1,14 +1,17 @@
-// mind4metal-art-resolver — COMBINED DEPLOY (2026-12-02)
+// mind4metal-art-resolver \u2014 COMBINED DEPLOY (2026-12-02)
 //
 // Full drop-in for the mind4metal-art-resolver Worker. It is the live source
-// (pulled from Cloudflare 2026-11-28) with two additions:
+// (pulled from Cloudflare 2026-11-28) with three additions:
 //
 //   1. The station's own art comes first. /api/art/resolve checks
 //      https://mind4metal.com/art-manifest.json (covers taken from each
 //      track's embedded art or album folder) before Discogs or iTunes.
 //      The Instagram now-playing poster uses this endpoint, so it gets the
 //      station's own covers too.
-//   2. POST/DELETE /api/art/override, so the admin page's Fix button
+//   2. Online fallbacks fixed (2026-12-03): Last.fm now needs a paid key and
+//      Discogs lookups were failing, so Deezer (free, no key) is tried
+//      first, then iTunes, then Discogs. Results sit in the edge cache, not KV.
+//   3. POST/DELETE /api/art/override, so the admin page's Fix button
 //      publishes for every listener instead of only the browser it was
 //      clicked in. A manual fix beats the library and every online lookup.
 //
@@ -112,25 +115,25 @@ function recentStore(env) {
 }
 
 const ARTIST_DISPLAY_ALIASES = new Map([
-  ['motleycrue', 'Mötley Crüe'],
+  ['motleycrue', 'M\u00f6tley Cr\u00fce'],
 ]);
 
 const MOJIBAKE_FIXES = [
-  ['MÃ¶tley CrÃ¼e', 'Mötley Crüe'],
-  ['Motley Crue', 'Mötley Crüe'],
-  ['MotÃ¶rhead', 'Motörhead'],
-  ['QueensrÃ¿che', 'Queensrÿche'],
-  ['Blue Ã–yster Cult', 'Blue Öyster Cult'],
-  ['â€”', '—'],
-  ['â€“', '–'],
-  ['â€™', '’'],
-  ['â€œ', '“'],
-  ['â€\u009D', '”'],
-  ['Â ', ' '],
+  ['M\u00c3\u00b6tley Cr\u00c3\u00bce', 'M\u00f6tley Cr\u00fce'],
+  ['Motley Crue', 'M\u00f6tley Cr\u00fce'],
+  ['Mot\u00c3\u00b6rhead', 'Mot\u00f6rhead'],
+  ['Queensr\u00c3\u00bfche', 'Queensr\u00ffche'],
+  ['Blue \u00c3\u2013yster Cult', 'Blue \u00d6yster Cult'],
+  ['\u00e2\u20ac\u201d', '\u2014'],
+  ['\u00e2\u20ac\u201c', '\u2013'],
+  ['\u00e2\u20ac\u2122', '\u2019'],
+  ['\u00e2\u20ac\u0153', '\u201c'],
+  ['\u00e2\u20ac\u009D', '\u201d'],
+  ['\u00c2\u00a0', ' '],
 ];
 
 function stripDiacritics(str) {
-  return String(str || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
 function compactArtistKey(str) {
@@ -160,7 +163,7 @@ function normalizeArtistDisplay(artist) {
 function parseTrack(raw) {
   if (!raw || typeof raw !== 'string') return { artist: '', title: '' };
   const str = repairMetadataText(raw);
-  const seps = [' - ', ' — ', ' – ', ' ‒ '];
+  const seps = [' - ', ' \u2014 ', ' \u2013 ', ' \u2012 '];
   for (const sep of seps) {
     const idx = str.indexOf(sep);
     if (idx > 0) {
@@ -276,11 +279,11 @@ async function handleRecentPoll(env) {
 
 function normalize(input) {
   return String(input || '')
-    .replace(/[‘’‚‛]/g, "'")
-    .replace(/[“”„‟]/g, '"')
-    .replace(/[‐-―−]/g, '-')
+    .replace(/[\u2018\u2019\u201a\u201b]/g, "'")
+    .replace(/[\u201c\u201d\u201e\u201f]/g, '"')
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/&/g, ' and ')
     .replace(/\bfeat\.?\b/gi, ' featuring ')
@@ -310,17 +313,17 @@ function overrideKey(artist, title) {
   return `${normalize(artist)}|||${normalize(title)}`;
 }
 
-// ── Library art (the station's own covers) ────────────────────────────────────
+// \u2500\u2500 Library art (the station's own covers) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 // Matching mirrors the website's m4m-art.js so both always agree.
 
 // Website-side normalizer (no feat->featuring rewrite), used for manifest keys.
 function libNormalize(input) {
   return String(input || '')
-    .replace(/[‘’‚‛]/g, "'")
-    .replace(/[“”„‟]/g, '"')
-    .replace(/[‐-―−]/g, '-')
+    .replace(/[\u2018\u2019\u201a\u201b]/g, "'")
+    .replace(/[\u201c\u201d\u201e\u201f]/g, '"')
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/&/g, ' and ')
     .replace(/[^a-z0-9]+/g, ' ')
@@ -459,7 +462,7 @@ async function libraryArt(artist, title, ctx) {
   };
 }
 
-// ── Online lookups (fallback only) ───────────────────────────────────────────
+// \u2500\u2500 Online lookups (fallback only) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 
 function scoreCandidate(result, artist, title) {
   const a  = normalize(artist);
@@ -631,6 +634,41 @@ function manualOverride(artist, title) {
   };
 }
 
+// \u2500\u2500 Deezer (free, no key) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// Best free coverage for metal; returns the album cover for the track.
+async function searchDeezerTrack(artist, title) {
+  const a = normalize(artist);
+  const t = normalize(title);
+  const ts = stripLiveInfo(title);
+  const queries = [
+    `artist:"${artist}" track:"${title}"`,
+    `${artist} ${ts || title}`,
+  ];
+  for (const q of queries) {
+    const response = await fetch(`https://api.deezer.com/search?${new URLSearchParams({ q, limit: '10' })}`, {
+      headers: { 'Accept': 'application/json' },
+    });
+    if (!response.ok) continue;
+    const payload = await response.json().catch(() => null);
+    const results = Array.isArray(payload?.data) ? payload.data : [];
+    for (const r of results) {
+      if (normalize(r?.artist?.name) !== a) continue;
+      const names = [r.title, r.title_short].map(normalize).filter(Boolean);
+      const simple = names.map(n => stripLiveInfo(n));
+      const titleOk = names.includes(t) || (ts && (names.includes(ts) || simple.includes(ts)));
+      if (!titleOk) continue;
+      const art = r.album?.cover_xl || r.album?.cover_big;
+      if (!art) continue;
+      return {
+        url: art,
+        source: 'deezer',
+        entry: { artist: r.artist.name, title, album: r.album?.title || '', art },
+      };
+    }
+  }
+  return null;
+}
+
 async function searchITunesTrack(artist, title) {
   const terms = [
     `${artist} ${title}`.trim(),
@@ -682,7 +720,7 @@ async function searchITunesTrack(artist, title) {
   };
 }
 
-// ── Instant manual art publish from /admin ───────────────────────────────────
+// \u2500\u2500 Instant manual art publish from /admin \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 // POST   {artist, title, url, album?, displayArtist?, displayTitle?} -> write
 // POST   {artist, title, clear:true} or DELETE -> remove the manual override
 // Auth: Authorization: Bearer <ADMIN_API_TOKEN>  (Worker secret)
@@ -735,7 +773,7 @@ async function handleOverride(request, env) {
     },
     checkedAt: new Date().toISOString(),
   };
-  await env.ART_CACHE.put(tKey, JSON.stringify(stored)); // no TTL — permanent until cleared
+  await env.ART_CACHE.put(tKey, JSON.stringify(stored)); // no TTL \u2014 permanent until cleared
   return json({ ok: true, ...stored, cache: 'kv-manual-write' }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
@@ -771,6 +809,21 @@ async function handleResolve(_request, env, url, ctx) {
     // Fall through to the online lookups.
   }
 
+  // Online results are kept in Cloudflare's edge cache (not KV), so the same
+  // track isn't looked up again for every listener.
+  const edgeKey = new Request(`https://art-cache.mind4metal.internal/${encodeURIComponent(tKey)}`);
+  const edgeHit = await caches.default.match(edgeKey).catch(() => null);
+  if (edgeHit) {
+    const data = await edgeHit.json().catch(() => null);
+    if (data) return json({ ...data, cache: 'edge-hit' });
+  }
+  const remember = (data, seconds) => {
+    const res = new Response(JSON.stringify(data), {
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${seconds}` },
+    });
+    ctx?.waitUntil?.(caches.default.put(edgeKey, res).catch(() => {}));
+  };
+
   if (cached?.source === 'miss') {
     return json({ ok: false, ...cached, cache: 'kv-miss-hit' });
   }
@@ -781,8 +834,11 @@ async function handleResolve(_request, env, url, ctx) {
   let resolved = null;
 
   try {
-    resolved = await searchDiscogsMaster(env, artist, title);
+    // Online fallbacks for tracks the library has no art for.
+    // Discogs goes last: it often returns another edition's cover.
+    resolved = await searchDeezerTrack(artist, title);
     if (!resolved) resolved = await searchITunesTrack(artist, title);
+    if (!resolved) resolved = await searchDiscogsMaster(env, artist, title);
   } catch (error) {
     return json(
       { ok: false, error: 'lookup_failed', detail: String(error?.message || error) },
@@ -799,6 +855,7 @@ async function handleResolve(_request, env, url, ctx) {
       checkedAt: new Date().toISOString(),
     };
     if (LOW_KV_MODE) {
+      remember({ ok: false, ...missPayload }, 6 * 60 * 60);
       return json({ ok: false, ...missPayload, cache: cached ? 'kv-rejected-miss-no-write' : 'miss-no-kv-write' });
     }
     await env.ART_CACHE.put(tKey, JSON.stringify(missPayload), { expirationTtl: MISS_TTL_SECONDS });
@@ -807,6 +864,7 @@ async function handleResolve(_request, env, url, ctx) {
 
   const stored = { ...resolved, artist, title, checkedAt: new Date().toISOString() };
   if (LOW_KV_MODE) {
+    remember({ ok: true, ...stored }, 7 * 24 * 60 * 60);
     return json({ ok: true, ...stored, cache: 'resolved-no-kv-write' });
   }
   await env.ART_CACHE.put(tKey, JSON.stringify(stored), { expirationTtl: POSITIVE_TTL_SECONDS });
