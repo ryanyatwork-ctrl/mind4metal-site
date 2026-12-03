@@ -1,5 +1,15 @@
 # Album Art Pipeline — status & best-practice notes
 
+## 2026-12-03: online fallbacks were dead
+
+Last.fm's API now answers every call with "Pro Required" (error 33), and the
+Worker's Discogs lookups return nothing (even for Metallica - Enter Sandman),
+so tracks missing from the library manifest only got art when iTunes matched.
+The art Worker (`worker-changes/mind4metal-art-resolver.DEPLOY.js`) now tries
+Deezer (free, no key) first, then iTunes, then Discogs, and keeps the answers
+in Cloudflare's edge cache (7 days for a cover, 6 hours for a miss) instead
+of KV. The file is ASCII-only so a Windows PowerShell copy can't garble it.
+
 ## 2026-11-28: the station's own art always wins
 
 Rule: a track's cover comes from the art embedded in the file, or the image in
