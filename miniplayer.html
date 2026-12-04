@@ -39,6 +39,10 @@ html,body{height:100%;overflow:hidden;background:#07080a;color:#dde1e8;font-fami
 .expand-btn{width:24px;height:24px;border:none;background:none;color:#8a94a0;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;opacity:.5;transition:opacity .2s;flex-shrink:0;}
 .expand-btn:hover{opacity:1;color:#ff8800;}
 
+.promo{margin-left:auto;font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#ff8800;text-decoration:none;white-space:nowrap;padding:3px 8px;border:1px solid rgba(255,85,0,.4);border-radius:4px;}
+.promo:hover{background:rgba(255,85,0,.12);color:#fff;}
+.player.compact .promo{display:none;}
+
 /* ── COMPACT MODE (<130px tall) ── */
 .player.compact{gap:10px;padding:6px 12px;}
 .player.compact .art{width:44px;height:44px;border-radius:4px;}
@@ -77,6 +81,8 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
       <button class="play-btn" id="playBtn">&#x25B6;</button>
       <div class="dots" id="dots"></div>
       <span class="time" id="time">0:00</span>
+      <a class="promo" id="krampusPromo" href="https://www.mind4metal.com/krampus.html" target="_blank" rel="noopener">Krampus picks &rarr;</a>
+      <script>if(new Date()>new Date('2026-12-26T00:00:00')){document.getElementById('krampusPromo').remove();}</script>
     </div>
   </div>
   <button class="expand-btn" id="expandBtn" title="Open full site">&#x26F6;</button>
