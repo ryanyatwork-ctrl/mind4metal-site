@@ -39,6 +39,10 @@ html,body{height:100%;overflow:hidden;background:#07080a;color:#dde1e8;font-fami
 .expand-btn{width:24px;height:24px;border:none;background:none;color:#8a94a0;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;opacity:.5;transition:opacity .2s;flex-shrink:0;}
 .expand-btn:hover{opacity:1;color:#ff8800;}
 
+.promo{margin-left:auto;font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#ff8800;text-decoration:none;white-space:nowrap;padding:3px 8px;border:1px solid rgba(255,85,0,.4);border-radius:4px;}
+.promo:hover{background:rgba(255,85,0,.12);color:#fff;}
+.player.compact .promo{display:none;}
+
 /* ── COMPACT MODE (<130px tall) ── */
 .player.compact{gap:10px;padding:6px 12px;}
 .player.compact .art{width:44px;height:44px;border-radius:4px;}
@@ -77,13 +81,15 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
       <button class="play-btn" id="playBtn">&#x25B6;</button>
       <div class="dots" id="dots"></div>
       <span class="time" id="time">0:00</span>
+      <a class="promo" id="holidayPromo" href="https://www.mind4metal.com/christmas.html" target="_blank" rel="noopener">Christmas picks &rarr;</a>
+      <script>(function(){var a=document.getElementById('holidayPromo'),n=new Date();if(n<new Date('2026-12-07T00:00:00-08:00')){a.href='https://www.mind4metal.com/krampus.html';a.innerHTML='Krampus picks &rarr;';}if(n>new Date('2026-12-26T00:00:00'))a.remove();})();</script>
     </div>
   </div>
   <button class="expand-btn" id="expandBtn" title="Open full site">&#x26F6;</button>
 </div>
 
 <audio id="audio" preload="none"></audio>
-<script src="m4m-art.js"></script>
+<script src="m4m-art.js?v=1.2.0"></script>
 <script>
 const STREAM_URL  = 'https://radio.mind4metal.com/stream.mp3';
 const STATUS_URL  = 'https://radio.mind4metal.com/status-json.xsl';
@@ -308,7 +314,7 @@ async function fetchArtLastFm(artist, title) {
   return null;
 }
 
-// Full art chain: Cloudflare Worker (iTunes) → Last.fm
+// Full art chain: library manifest (own art) → Cloudflare Worker → Last.fm
 async function resolveArt(artist, title) {
   const key = `${artist}|||${title}`.toLowerCase();
   if (artCache.has(key)) return artCache.get(key);
@@ -321,8 +327,19 @@ async function resolveArt(artist, title) {
     ? window.M4MArt.stripTitleQualifiers(searchTitle)
     : searchTitle;
 
-  // 1. Cloudflare Worker (iTunes-backed, KV-cached) — sends full title; Worker strips qualifiers internally
-  try {
+  // 1. The station's own art from the library manifest always wins.
+  if (window.M4MArt) {
+    try {
+      let res = await window.M4MArt.resolveArt({ artist, title });
+      if (!res?.url && (searchArtist !== artist || searchTitle !== title)) {
+        res = await window.M4MArt.resolveArt({ artist: searchArtist, title: searchTitle });
+      }
+      if (res?.url) url = res.url;
+    } catch {}
+  }
+
+  // 2. Cloudflare Worker (Discogs / iTunes) — only when the library has no art.
+  if (!url) try {
     const r = await fetch(
       `${ART_API_URL}?artist=${encodeURIComponent(searchArtist)}&title=${encodeURIComponent(searchTitle)}`,
       { cache: 'no-store' }
@@ -333,7 +350,7 @@ async function resolveArt(artist, title) {
     }
   } catch {}
 
-  // 2. Last.fm fallback — uses qualifier-stripped title for better match rate
+  // 3. Last.fm fallback — uses qualifier-stripped title for better match rate
   if (!url) {
     url = await fetchArtLastFm(searchArtist, cleanSearchTitle);
   }
@@ -419,5 +436,6 @@ document.getElementById('expandBtn').addEventListener('click', () => {
   window.open('https://mind4metal.com', '_blank');
 });
 </script>
+<script src="/m4m-ping.js" defer></script>
 </body>
 </html>

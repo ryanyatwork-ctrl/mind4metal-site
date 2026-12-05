@@ -161,6 +161,16 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:0 20px
 .stream-pill-btn:hover{color:var(--fire2);border-color:rgba(255,85,0,.45);background:rgba(255,85,0,.09);}
 .stream-pill-btn.primary{background:linear-gradient(135deg,var(--fire),var(--fire2));border-color:rgba(255,136,0,.6);color:#fff;}
 .stream-pill-btn.primary:hover{box-shadow:0 4px 18px rgba(255,85,0,.35);}
+.holiday-banner{max-width:1100px;margin:0 auto 26px;padding:0 28px;}
+.holiday-banner a{display:flex;align-items:center;gap:20px;padding:14px 18px 14px 14px;border:1px solid rgba(255,85,0,.38);border-radius:8px;background:linear-gradient(110deg,rgba(60,8,4,.85),rgba(13,15,19,.92) 55%,rgba(255,85,0,.10));color:var(--silver);text-decoration:none;box-shadow:0 0 28px rgba(255,40,0,.12);transition:border-color .18s,box-shadow .18s;}
+.holiday-banner a:hover,.holiday-banner a:focus-visible{border-color:rgba(255,136,0,.75);box-shadow:0 0 34px rgba(255,60,0,.28);outline:none;}
+.holiday-banner img{width:76px;height:76px;border-radius:6px;flex-shrink:0;object-fit:cover;border:1px solid rgba(255,85,0,.35);}
+.kb-text{flex:1;min-width:0;}
+.kb-eyebrow{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--fire2);}
+.kb-title{font-family:'Oswald',sans-serif;font-size:22px;font-weight:700;text-transform:uppercase;color:#fff;line-height:1.15;margin:2px 0 3px;}
+.kb-sub{font-size:15px;color:var(--silver2);}
+.kb-cta{flex-shrink:0;padding:10px 16px;border-radius:5px;background:linear-gradient(135deg,var(--fire),var(--fire2));color:#fff;font-family:'Oswald',sans-serif;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 4px 18px rgba(255,85,0,.3);}
+@media(max-width:600px){.holiday-banner{padding:0 16px;}.holiday-banner a{gap:12px;padding:10px;}.holiday-banner img{width:60px;height:60px;}.kb-title{font-size:17px;}.kb-sub{font-size:13px;}.kb-cta{display:none;}}
 .flame-divider{max-width:1100px;margin:0 auto 0;padding:0 28px;}
 .flame-divider hr{border:none;border-top:1px solid rgba(255,85,0,.14);margin:0;}
 .section{max-width:1180px;margin:0 auto;padding:32px 28px 52px;}
@@ -345,6 +355,29 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
       </div>
     </aside>
   </div>
+  <div class="holiday-banner" id="krampusBanner">
+    <a href="krampus.html">
+      <img src="optimized/krampus-banner.jpg" alt="" width="76" height="76" decoding="async" loading="lazy">
+      <div class="kb-text">
+        <div class="kb-eyebrow">Krampusnacht &middot; Saturday, December 5</div>
+        <div class="kb-title">Fire the angel. Hire Krampus.</div>
+        <div class="kb-sub">Krampus toppers, metal ornaments and gifts for the headbanger who has everything.</div>
+      </div>
+      <span class="kb-cta">See the picks &rarr;</span>
+    </a>
+  </div>
+  <div class="holiday-banner" id="holidayBanner">
+    <a href="christmas.html">
+      <img src="optimized/christmas-banner.jpg" alt="" width="76" height="76" decoding="async" loading="lazy">
+      <div class="kb-text">
+        <div class="kb-eyebrow">Metal Christmas &middot; Arrives Before Christmas</div>
+        <div class="kb-title">Deck the halls. Turn it up.</div>
+        <div class="kb-sub">Metal Christmas albums, skull and guitar ornaments, and gifts for the headbanger who has everything.</div>
+      </div>
+      <span class="kb-cta">See the picks &rarr;</span>
+    </a>
+  </div>
+  <script>(function(){var n=new Date(),x=n>=new Date('2026-12-07T00:00:00-08:00'),k=document.getElementById('krampusBanner'),c=document.getElementById('holidayBanner');if(x){if(k)k.remove();}else{if(c)c.remove();}if(n>new Date('2026-12-26T00:00:00')){if(k)k.remove();if(c)c.remove();}})();</script>
   <div class="flame-divider"><hr></div>
   <section class="section">
     <div class="sec-head">
@@ -447,7 +480,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
 <audio id="audio" preload="none" playsinline x-webkit-airplay="allow"></audio>
 
 <!-- Art manifest resolver — must load before main script -->
-<script src="m4m-art.js"></script>
+<script src="m4m-art.js?v=1.2.0"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -647,8 +680,9 @@ async function fetchArtLastFm(artist, title) {
 }
 
 // Full art resolution chain:
-//   1. Local manifest (M4MArt — instant, no network)
-//   2. Cloudflare Worker → iTunes (reliable, KV-cached)
+//   1. Local manifest (M4MArt) — the station's own art, taken from each
+//      track's embedded cover or its album folder. Always wins.
+//   2. Cloudflare Worker → Discogs / iTunes (only for tracks not in the library manifest)
 //   3. Last.fm (broad coverage fallback)
 async function resolveArtUrl(artist, title) {
   const key = `${artist}|||${title}`.toLowerCase();
@@ -666,8 +700,12 @@ async function resolveArtUrl(artist, title) {
   // 1. Manifest
   if (window.M4MArt) {
     try {
-      const res = await window.M4MArt.resolveArt({ artist, title })
-        || await window.M4MArt.resolveArt({ artist: searchArtist, title: searchTitle });
+      // resolveArt always returns an object (a miss is { url: null }), so
+      // check the url before falling back to the repaired spelling.
+      let res = await window.M4MArt.resolveArt({ artist, title });
+      if (!res?.url && (searchArtist !== artist || searchTitle !== title)) {
+        res = await window.M4MArt.resolveArt({ artist: searchArtist, title: searchTitle });
+      }
       if (res?.url) url = res.url;
     } catch {}
   }
@@ -1350,5 +1388,6 @@ document.getElementById('popoutBtn').addEventListener('click', () => {
 });
 </script>
 <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }</script>
+<script src="/m4m-ping.js" defer></script>
 </body>
 </html>

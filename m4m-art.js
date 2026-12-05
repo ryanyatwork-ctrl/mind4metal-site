@@ -1,14 +1,17 @@
 (function () {
-  const VERSION = '1.1.2';
+  const VERSION = '1.2.0';
   // Bumped to v2 after the manifest was rebuilt from the library's own
   // embedded artwork. Old entries resolved through Last.fm and Discogs and
   // are wrong now - "Home Sweet Home" came back as The Dirt Soundtrack
   // instead of Theatre of Pain. Changing the key retires every listener's
   // stale cache at once, instead of each waiting out its own 6-hour TTL.
   const MANIFEST_CACHE_KEY = 'm4m_art_manifest_cache_v2';
-  const RESOLVE_CACHE_KEY  = 'm4m_art_resolve_cache_v2';
+  const RESOLVE_CACHE_KEY  = 'm4m_art_resolve_cache_v3';
+  // v3 of the resolve cache drops misses saved before the looser library
+  // match existed, so those tracks get re-checked against their own art.
   const RETIRED_CACHE_KEYS = ['m4m_art_manifest_cache_v1',
-                              'm4m_art_resolve_cache_v1'];
+                              'm4m_art_resolve_cache_v1',
+                              'm4m_art_resolve_cache_v2'];
   const MANIFEST_TTL_MS    = 6 * 60 * 60 * 1000; // 6 hours
   const RESOLVE_CACHE_LIMIT = 500;
 
@@ -57,6 +60,33 @@
     return `${normalize(artist)}|||${normalize(title)}`;
   }
 
+  // Looser keys, used only after the exact lookup misses, so a track from
+  // the station's own library still gets its own cover when the stream
+  // metadata is worded a little differently from the file's tags:
+  //  - artist: drops "feat./ft./featuring/with ..." guests, anything after a
+  //    comma (Powerwolf, Doro -> Powerwolf) and a leading "The".
+  //  - title: drops every bracketed or parenthesised part and a trailing
+  //    " - Live ..." / " - Remastered ..." style suffix.
+  function looseArtist(artist) {
+    let a = String(artist || '')
+      .replace(/\s+(?:feat\.?|ft\.?|featuring|with)\s+.*$/i, '')
+      .replace(/\s*,.*$/, '');
+    a = normalize(a).replace(/^the /, '');
+    return a || normalize(artist);
+  }
+
+  function looseTitle(title) {
+    let t = String(title || '')
+      .replace(/\s*[\[(][^\])]*[\])]/g, ' ')
+      .replace(/\s+-\s+(?:live|remaster|demo|acoustic|single|radio|album|bonus|instrumental|mono|stereo|\d{4}).*$/i, '');
+    t = normalize(t);
+    return t || normalize(title);
+  }
+
+  function looseKeyFor(artist, title) {
+    return `${looseArtist(artist)}|||${looseTitle(title)}`;
+  }
+
   function readJsonStorage(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
@@ -94,8 +124,13 @@
     img.src      = url;
   }
 
+  function isRemoteArt(path) {
+    return /^(https?:)?\/\//i.test(String(path || ''));
+  }
+
   function buildManifestIndex(manifest) {
     const tracks  = new Map();
+    const looseTracks = new Map();
     const artists = new Map();
     const albums  = new Map();
     const trackEntries  = Array.isArray(manifest?.tracks)  ? manifest.tracks  : [];
@@ -109,6 +144,13 @@
         titleNames.forEach(title => {
           const k = keyFor(artist, title);
           if (artist && title && !tracks.has(k)) tracks.set(k, entry);
+          const lk = looseKeyFor(artist, title);
+          // For loose matches, the library's own art beats a hand-picked
+          // online image, since the loose key can fold two songs together.
+          const prev = looseTracks.get(lk);
+          if (artist && title && (!prev || (isRemoteArt(prev.art) && !isRemoteArt(entry.art)))) {
+            looseTracks.set(lk, entry);
+          }
         });
       });
     });
@@ -131,6 +173,7 @@
       generatedAt:   manifest?.generatedAt || null,
       imageBasePath: manifest?.imageBasePath || '',
       tracks,
+      looseTracks,
       artists,
       albums,
     };
@@ -220,6 +263,19 @@
       return { url: absolutizeAssetPath(directTrack.art), source: 'manifest-track', entry: directTrack };
     }
 
+    // Looser match against the library's own art before anything online.
+    // Also tries the last " - " part of the title, for metadata that comes
+    // through as "Album - Title".
+    const titleTries = [title];
+    const dashParts = String(title || '').split(' - ');
+    if (dashParts.length > 1) titleTries.push(dashParts[dashParts.length - 1]);
+    for (const t of titleTries) {
+      const looseTrack = manifest.looseTracks && manifest.looseTracks.get(looseKeyFor(artist, t));
+      if (looseTrack?.art) {
+        return { url: absolutizeAssetPath(looseTrack.art), source: 'manifest-track-loose', entry: looseTrack };
+      }
+    }
+
     if (album) {
       const albumEntry = manifest.albums.get(normalize(album));
       if (albumEntry?.art) {
@@ -299,6 +355,7 @@
     primeCache,
     normalize,
     keyFor,
+    looseKeyFor,
     lookupEntry,
     stripTitleQualifiers,
   };

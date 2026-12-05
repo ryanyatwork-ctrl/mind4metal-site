@@ -93,6 +93,9 @@ header{
 .geo-table th{text-align:left;padding:0 10px 8px;font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--text-muted);}
 .geo-table td{padding:10px;font-size:14px;border-top:1px solid rgba(255,255,255,.04);}
 .geo-flag{font-size:18px;margin-right:6px;}
+.geo-open{display:inline-block;margin:14px 10px 2px;padding:8px 16px;border-radius:3px;border:1px solid rgba(255,85,0,.45);background:rgba(255,85,0,.12);color:var(--fire2);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;}
+.geo-open:hover{background:rgba(255,85,0,.22);color:#fff;}
+.geo-you{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:1px 6px;border-radius:3px;margin-left:6px;background:rgba(58,123,213,.2);color:#8fb6ff;border:1px solid rgba(58,123,213,.45);}
 .geo-country{color:var(--text);font-weight:600;}
 .geo-city{color:var(--text-muted);font-weight:300;}
 .geo-isp{color:var(--text-muted);font-size:12px;}
@@ -283,31 +286,19 @@ header{
       </div>
     </div>
 
-    <!-- WORLD MAP -->
+    <!-- LISTENERS (live from /admin/listeners) -->
     <div class="sec">
       <div class="sec-head">
-        <div class="sec-title">🌍 Listener Locations</div>
-        <div class="sec-badge" id="locationBadge">Locating...</div>
-      </div>
-      <div class="sec-body">
-        <div id="map-wrap">
-          <canvas id="world-map"></canvas>
-        </div>
-        <div class="map-legend"><span class="map-dot"></span> Active listener location</div>
-      </div>
-    </div>
-
-    <!-- GEO BREAKDOWN -->
-    <div class="sec">
-      <div class="sec-head">
-        <div class="sec-title">📍 Listener Breakdown</div>
-        <div class="sec-badge" id="geoBadge">0 located</div>
+        <div class="sec-title">🌍 Where they're listening</div>
+        <div class="sec-badge" id="geoBadge">Loading…</div>
       </div>
       <div class="sec-body">
         <table class="geo-table">
-          <thead><tr><th>Location</th><th>ISP</th><th>IP</th></tr></thead>
-          <tbody id="geoBody"><tr><td colspan="3" style="padding:20px 10px;color:var(--text-muted);font-size:13px;">Waiting for listeners...</td></tr></tbody>
+          <thead><tr><th>Location</th><th>Listening for</th><th>Device</th></tr></thead>
+          <tbody id="geoBody"><tr><td colspan="3" style="padding:20px 10px;color:var(--text-muted);font-size:13px;">Loading…</td></tr></tbody>
         </table>
+        <div id="geoNote" style="font-size:12px;color:var(--text-muted);padding:10px 10px 0;line-height:1.45;"></div>
+        <a href="/admin/listeners" class="geo-open">Open the world map &amp; listener log →</a>
       </div>
     </div>
 
@@ -402,12 +393,12 @@ header{
 <script src="/m4m-art.js"></script>
 <script>
 const STATUS_URL = "https://radio.mind4metal.com/status-json.xsl";
-const GEO_API    = "https://ip-api.com/json/";
+const LISTENERS_API = "/admin/listeners/api/live";
 const POLL_MS    = 20000;
 
 let listenerHistory = [];
 let peakListeners   = 0;
-let geoCache        = {};
+let lastIcecastCount = null;
 let chart           = null;
 let countries       = new Set();
 let lastTitle       = '';
@@ -424,7 +415,6 @@ function init() {
   M4MArt.init({ manifestUrl: '/art-manifest.json' }).catch(() => {});
   ArtMgr.bind();
   initChart();
-  initMap();
   poll();
   setInterval(poll, POLL_MS);
 }
@@ -476,73 +466,6 @@ function updateChart(count) {
   chart.update('none');
 }
 
-const mapCanvas = document.getElementById('world-map');
-const mapCtx    = mapCanvas.getContext('2d');
-
-function latlonToXY(lat, lon, w, h) {
-  const x = ((lon + 180) / 360) * w;
-  const y = ((90 - lat) / 180) * h;
-  return { x, y };
-}
-
-function initMap() {
-  mapCanvas.width  = mapCanvas.offsetWidth || 800;
-  mapCanvas.height = 320;
-  drawMap([]);
-}
-
-function drawMap(points) {
-  const w = mapCanvas.width, h = mapCanvas.height;
-  mapCtx.clearRect(0, 0, w, h);
-
-  mapCtx.fillStyle = '#0a0d12';
-  mapCtx.fillRect(0, 0, w, h);
-
-  mapCtx.fillStyle = 'rgba(30,36,46,0.9)';
-  const landmasses = [
-    {x:.08,y:.15,w:.18,h:.35},
-    {x:.14,y:.50,w:.10,h:.35},
-    {x:.45,y:.12,w:.08,h:.22},
-    {x:.46,y:.32,w:.10,h:.38},
-    {x:.53,y:.08,w:.28,h:.38},
-    {x:.76,y:.58,w:.10,h:.18},
-    {x:.24,y:.05,w:.06,h:.12}
-  ];
-
-  landmasses.forEach(l => {
-    mapCtx.beginPath();
-    mapCtx.roundRect(l.x*w, l.y*h, l.w*w, l.h*h, 8);
-    mapCtx.fill();
-  });
-
-  mapCtx.strokeStyle = 'rgba(255,255,255,0.04)';
-  mapCtx.lineWidth = 1;
-  for(let x=0;x<=w;x+=w/12){mapCtx.beginPath();mapCtx.moveTo(x,0);mapCtx.lineTo(x,h);mapCtx.stroke();}
-  for(let y=0;y<=h;y+=h/6){mapCtx.beginPath();mapCtx.moveTo(0,y);mapCtx.lineTo(w,y);mapCtx.stroke();}
-
-  points.forEach(p => {
-    if (typeof p.lat !== 'number' || typeof p.lon !== 'number') return;
-    const {x, y} = latlonToXY(p.lat, p.lon, w, h);
-
-    const grd = mapCtx.createRadialGradient(x,y,0,x,y,20);
-    grd.addColorStop(0,'rgba(255,85,0,0.5)');
-    grd.addColorStop(1,'rgba(255,85,0,0)');
-    mapCtx.fillStyle = grd;
-    mapCtx.beginPath();
-    mapCtx.arc(x,y,20,0,Math.PI*2);
-    mapCtx.fill();
-
-    mapCtx.fillStyle = '#ff5500';
-    mapCtx.beginPath();
-    mapCtx.arc(x,y,5,0,Math.PI*2);
-    mapCtx.fill();
-
-    mapCtx.fillStyle = '#ff8800';
-    mapCtx.beginPath();
-    mapCtx.arc(x,y,2,0,Math.PI*2);
-    mapCtx.fill();
-  });
-}
 
 function showAdminArt(url, artist, title) {
   const ph = document.getElementById('adminArtPh');
@@ -618,58 +541,52 @@ async function poll() {
 
     updateChart(count);
 
-    const listenerIPs = src.listener_ip ? [src.listener_ip] :
-                        (src.listeners_list?.listener?.map(l => l.ip) || []);
-    await geolocateListeners(listenerIPs);
+    lastIcecastCount = count;
+    refreshListenerPanel();
 
   } catch(e) { console.warn('Poll error:', e); }
 }
 
-async function geolocateListeners(ips) {
-  const results = [];
+// Live listener locations come from the listeners Worker (website player pings,
+// plus app/player connections Cloudflare reports when they end).
+function geoFlag(c){ return (c && /^[A-Za-z]{2}$/.test(c)) ? String.fromCodePoint(...[...c.toUpperCase()].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : '🌐'; }
+const _geoNames = (() => { try { return new Intl.DisplayNames(['en'], { type:'region' }); } catch { return null; } })();
+function geoCountry(c){ return c && _geoNames ? (_geoNames.of(c.toUpperCase()) || c) : (c || 'Unknown'); }
+function geoEsc(s){ return String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function geoDur(s){ s = Math.max(0, Math.round(s||0)); if (s < 60) return '<1 min'; const m = Math.round(s/60); return m < 60 ? m + ' min' : Math.floor(m/60) + ' h ' + (m%60) + ' min'; }
 
-  for (const ip of ips) {
-    if (!ip || ip === '127.0.0.1') continue;
-    if (geoCache[ip]) {
-      results.push(geoCache[ip]);
-      continue;
-    }
-
-    try {
-      await new Promise(r => setTimeout(r, 300));
-      const r = await fetch(`${GEO_API}${ip}?fields=status,country,countryCode,regionName,city,lat,lon,isp`);
-      const d = await r.json();
-      if (d.status === 'success') {
-        geoCache[ip] = { ...d, ip };
-        results.push(geoCache[ip]);
-      }
-    } catch {}
-  }
-
-  countries = new Set(results.map(r => r.countryCode).filter(Boolean));
-  document.getElementById('statCountries').textContent = countries.size || '—';
-  document.getElementById('locationBadge').textContent = `${results.length} located`;
-  document.getElementById('geoBadge').textContent = `${results.length} listener${results.length !== 1 ? 's' : ''}`;
-
-  renderGeoTable(results);
-  drawMap(results.map(r => ({ lat: r.lat, lon: r.lon })));
-}
-
-function renderGeoTable(results) {
+async function refreshListenerPanel() {
   const body = document.getElementById('geoBody');
-  if (!results.length) {
-    body.innerHTML = `<tr><td colspan="3" style="padding:20px 10px;color:var(--text-muted);font-size:13px;">No listener IP data available from Icecast</td></tr>`;
+  let d;
+  try {
+    const r = await fetch(`${LISTENERS_API}?_=${Date.now()}`, { cache:'no-store', credentials:'same-origin' });
+    if (!r.ok) throw new Error(r.status);
+    d = await r.json();
+  } catch (e) {
+    body.innerHTML = `<tr><td colspan="3" style="padding:20px 10px;color:var(--text-muted);font-size:13px;">Listener locations aren't available yet.</td></tr>`;
+    document.getElementById('geoBadge').textContent = '—';
     return;
   }
-  body.innerHTML = results.map(r => `
-    <tr>
-      <td>
-        <div class="geo-country">${r.city}, ${r.regionName}</div>
-        <div class="geo-city">${r.country}</div>
-      </td>
-      <td class="geo-isp">${r.isp || '—'}</td>
-      <td style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-muted)">${r.ip}</td>
-    </tr>`).join('');
+  const live = d.live || [];
+  const total = lastIcecastCount;
+  document.getElementById('geoBadge').textContent = total == null ? `${live.length} located` : `${live.length} of ${total} located`;
+  const countries = new Set();
+  live.forEach(r => r.country && countries.add(r.country.toUpperCase()));
+  (d.recent || []).forEach(r => r.country && !r.you && countries.add(r.country.toUpperCase()));
+  document.getElementById('statCountries').textContent = countries.size || '—';
+  body.innerHTML = live.length ? live.map(r => {
+    const place = [r.city, r.region && r.region !== r.city ? r.region : ''].filter(Boolean).join(', ') || geoCountry(r.country);
+    return `<tr${r.you ? ' style="opacity:.55"' : ''}>
+      <td><span class="geo-flag">${geoFlag(r.country)}</span><span class="geo-country">${geoEsc(place)}</span>${r.you ? '<span class="geo-you">You</span>' : ''}
+        <div class="geo-city">${geoEsc(geoCountry(r.country))}</div></td>
+      <td style="font-family:'Share Tech Mono',monospace;font-size:12px;">${geoDur(d.now - r.first_seen)}</td>
+      <td class="geo-isp">${geoEsc(r.device || '—')}</td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="3" style="padding:20px 10px;color:var(--text-muted);font-size:13px;">Nobody on the website player right now.</td></tr>`;
+  const unlocated = total == null ? 0 : Math.max(0, total - live.length);
+  document.getElementById('geoNote').textContent = unlocated
+    ? `${unlocated} listener${unlocated === 1 ? ' is' : 's are'} connected before tracking started, or through a link that bypasses mind4metal.com. They show up once they reconnect.`
+    : '';
 }
 
 // ============================ ALBUM ART MANAGER ============================
