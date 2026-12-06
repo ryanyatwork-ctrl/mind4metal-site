@@ -1,11 +1,13 @@
-// mind4metal-requests: song request form -> email to the station inbox.
-// Route: mind4metal.com/api/request*  (and www.)
+// mind4metal-requests: song request form and community email signup -> email to the station inbox.
+// Routes: mind4metal.com/api/request* and mind4metal.com/api/signup*  (and www.)
+// Binding: D1 "DB" (mind4metal-recent-tracks, table signups) keeps the signup list.
 // Binding: send_email "REQUESTS" (destination mind4metal@hotmail.com, a verified
 // Email Routing destination, so sends are free and need no Email Sending setup).
 const TO = 'mind4metal@hotmail.com';
 const FROM = { email: 'requests@mind4metal.com', name: 'Mind4Metal Requests' };
 const ALLOWED_ORIGINS = ['https://mind4metal.com', 'https://www.mind4metal.com'];
 const LIMITS = { name: 80, artist: 120, song: 160, message: 500, email: 160 };
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function reply(data, status, origin) {
   const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
@@ -38,6 +40,8 @@ export default {
     // Honeypot: bots fill the hidden "website" field. Pretend success.
     if (clean(body.website, 200)) return reply({ ok: true }, 200, okOrigin);
 
+    if (new URL(request.url).pathname.startsWith('/api/signup')) return signup(body, request, env, okOrigin);
+
     const name = clean(body.name, LIMITS.name);
     const artist = clean(body.artist, LIMITS.artist);
     const song = clean(body.song, LIMITS.song);
@@ -65,7 +69,7 @@ export default {
       subject: oneLine(`Song request: ${artist} - ${song} (from ${name})`).slice(0, 200),
       text,
     };
-    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) msg.replyTo = email;
+    if (EMAIL_RE.test(email)) msg.replyTo = email;
 
     try {
       const res = await env.REQUESTS.send(msg);
@@ -76,3 +80,25 @@ export default {
     }
   },
 };
+
+async function signup(body, request, env, okOrigin) {
+  const name = clean(body.name, LIMITS.name);
+  const email = clean(body.email, LIMITS.email).toLowerCase();
+  if (!name || !EMAIL_RE.test(email)) return reply({ ok: false, error: 'name and a valid email are required' }, 400, okOrigin);
+  const country = request.cf && request.cf.country ? request.cf.country : '';
+  let isNew = true;
+  try {
+    const r = await env.DB.prepare('INSERT OR IGNORE INTO signups (email, name, country) VALUES (?, ?, ?)').bind(email, name, country).run();
+    isNew = !!(r.meta && r.meta.changes);
+  } catch (e) {
+    console.error('signup save failed', e && e.message);
+  }
+  if (!isNew) return reply({ ok: true, already: true }, 200, okOrigin);
+  const text = ['New email signup on mind4metal.com', '', `Name:   ${name}`, `Email:  ${email}`, '', `Sent ${new Date().toISOString()}${country ? ' from ' + country : ''}`].join('\n');
+  try {
+    await env.REQUESTS.send({ to: TO, from: { email: 'signups@mind4metal.com', name: 'Mind4Metal Signups' }, subject: `New signup: ${name}`.replace(/[\r\n]+/g, ' ').slice(0, 200), text, replyTo: email });
+  } catch (e) {
+    console.error('signup mail failed', e && e.code, e && e.message);
+  }
+  return reply({ ok: true }, 200, okOrigin);
+}
