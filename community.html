@@ -369,8 +369,9 @@ document.getElementById('signupForm').addEventListener('submit', async e => {
 });
 
 // ── GUESTBOOK SUBMIT ─────────────────────────────────────────────
-// Entries go to the site's D1-backed guestbook API (visible to everyone),
-// plus a copy to the site's own /api/notify-guestbook Worker so the station gets an email.
+// Entries go to the site's shared guestbook (/api/guestbook, visible to everyone). The Worker
+// emails the station with a link to hide each entry. Only if saving fails does the page keep the
+// entry in this browser and send the email through /api/notify-guestbook instead.
 document.getElementById('gbForm').addEventListener('submit', async e => {
   e.preventDefault();
   const fd = new FormData(e.target);
@@ -395,6 +396,7 @@ document.getElementById('gbForm').addEventListener('submit', async e => {
       });
       if (r.status === 429) { showToast('Easy there — try again in a little while. 🤘'); return; }
       const d = await r.json().catch(() => ({}));
+      if (r.status === 400 && d.message) { showToast(d.message); return; }
       if (r.ok && d.ok !== false) savedToServer = true;
     } catch {}
 
@@ -404,14 +406,14 @@ document.getElementById('gbForm').addEventListener('submit', async e => {
       if (!Array.isArray(localEntries)) localEntries = [];
       localEntries.unshift({ ...entry, created_at: new Date().toISOString() });
       localStorage.setItem('m4mGuestbookFallback', JSON.stringify(localEntries.slice(0, 50)));
-    }
 
-    // Email notification to the station (best-effort, ignore failures)
-    fetch('/api/notify-guestbook', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(entry)
-    }).catch(() => {});
+      // Email the station instead (best-effort, ignore failures)
+      fetch('/api/notify-guestbook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry)
+      }).catch(() => {});
+    }
 
     e.target.reset();
     rating = 0;
