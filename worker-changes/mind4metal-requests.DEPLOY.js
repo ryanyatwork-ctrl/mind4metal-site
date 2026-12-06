@@ -288,7 +288,7 @@ async function hidePage(request, env, url, prefix) {
   id = parseInt(id, 10);
   if (!id || !t || !/^[a-f0-9]{64}$/.test(String(t))) return page('Link not valid', '<p>This link isn’t valid.</p>', 400);
   const row = await env.DB.prepare('SELECT id, name, location, message, created_at, hidden FROM guestbook WHERE id = ?1 AND hide_token = ?2').bind(id, String(t)).first();
-  if (!row) return page('Entry not found', '<p>That guestbook entry wasn’t found. It may have been removed.</p>', 404);
+  if (!row) return page('Already removed', '<h2>Already removed</h2><p>This guestbook entry has been deleted, so it isn’t on the site and there’s nothing to hide.</p><p><a href="/community.html#guestbook">Back to the guestbook</a></p>', 404);
 
   if (request.method === 'POST') {
     await env.DB.prepare('UPDATE guestbook SET hidden = ?1 WHERE id = ?2').bind(action === 'hide' ? 1 : 0, id).run();
