@@ -206,9 +206,18 @@
     if (memo[k]) { render(memo[k]); return; }
     state('Digging through the archives…', true, artist);
     var url = API + '?name=' + encodeURIComponent(artist) + (song ? '&song=' + encodeURIComponent(song) : '');
-    fetch(url).then(function (r) {
-      return r.json().catch(function () { return { ok: false }; }).then(function (j) { j._status = r.status; return j; });
-    }).then(function (j) {
+    function get(tries) {
+      return fetch(url).then(function (r) {
+        return r.json().catch(function () { return { ok: false }; }).then(function (j) { j._status = r.status; return j; });
+      }).then(function (j) {
+        // The music database allows one lookup a second; if it was busy, wait and try once more.
+        if (j && !j.ok && tries > 0 && id === seq) {
+          return new Promise(function (res) { setTimeout(res, 2500); }).then(function () { return get(tries - 1); });
+        }
+        return j;
+      });
+    }
+    get(1).then(function (j) {
       if (j && j.ok && j.found) memo[k] = j;
       if (id !== seq) return; // a newer band was opened meanwhile
       if (j && j.ok && j.found) render(j);
