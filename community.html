@@ -6,7 +6,7 @@
 <title>Mind4Metal · Community</title>
 <meta name="description" content="Mind4Metal Radio Community — Sign up for updates and leave a message in the guestbook!">
 <link rel="icon" type="image/png" href="optimized/Mind4Metal_Dragon-256.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://j.bellevillesystems.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://formspree.io https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://j.bellevillesystems.com; worker-src 'self' blob:; base-uri 'self'; form-action 'self' https://formspree.io;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://j.bellevillesystems.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://j.bellevillesystems.com; worker-src 'self' blob:; base-uri 'self'; form-action 'self';">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
 
@@ -323,7 +323,6 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
 <script>
 // ── CONFIG ──────────────────────────────────────────────────────
 const SIGNUP_API_URL = '/api/signup';
-const FORMSPREE_GUESTBOOK = 'mlgwywnz';
 
 // ── TOAST ────────────────────────────────────────────────────────
 function showToast(msg) {
@@ -371,7 +370,7 @@ document.getElementById('signupForm').addEventListener('submit', async e => {
 
 // ── GUESTBOOK SUBMIT ─────────────────────────────────────────────
 // Entries go to the site's D1-backed guestbook API (visible to everyone),
-// plus a Formspree copy so the station gets an email notification.
+// plus a copy to the site's own /api/notify-guestbook Worker so the station gets an email.
 document.getElementById('gbForm').addEventListener('submit', async e => {
   e.preventDefault();
   const fd = new FormData(e.target);
@@ -408,10 +407,10 @@ document.getElementById('gbForm').addEventListener('submit', async e => {
     }
 
     // Email notification to the station (best-effort, ignore failures)
-    fetch(`https://formspree.io/f/${FORMSPREE_GUESTBOOK}`, {
+    fetch('/api/notify-guestbook', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ _subject: `Guestbook: ${entry.name} from ${entry.location || 'Unknown'}`, ...entry })
+      body: JSON.stringify(entry)
     }).catch(() => {});
 
     e.target.reset();
