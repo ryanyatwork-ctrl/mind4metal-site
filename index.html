@@ -388,6 +388,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
       <div class="np-eyebrow">Now Playing<span class="live-badge"><span class="fire-dot"></span>Live Broadcast</span></div>
       <h2 id="title" class="fade">Tuning in&hellip;</h2>
       <p id="artist" class="fade">Mind4Metal Radio</p>
+      <button class="band-btn" id="bandInfoBtn" type="button" hidden><span aria-hidden="true">&#x1F918;</span> More about this band</button>
       <div class="waveform" id="waveform"></div>
       <div class="controls">
         <button id="listen-btn" aria-label="Listen live"><span id="playIcon">&#x25B6;</span><span id="btnText">Listen Live</span></button>
@@ -807,6 +808,11 @@ const playIcon   = document.getElementById('playIcon');
 const btnText    = document.getElementById('btnText');
 const titleEl    = document.getElementById('title');
 const artistEl   = document.getElementById('artist');
+const bandInfoBtn = document.getElementById('bandInfoBtn');
+bandInfoBtn.addEventListener('click', () => {
+  const a = (artistEl.textContent || '').trim();
+  if (a && a !== '\u2014' && window.M4MBand) M4MBand.open(a, (titleEl.textContent || '').trim());
+});
 const elapsedEl  = document.getElementById('elapsed');
 const histBody   = document.getElementById('histBody');
 const waveform   = document.getElementById('waveform');
@@ -1069,7 +1075,7 @@ function renderHist() {
     histBody.innerHTML = favorites.map((t, i) => `<tr>
       <td class="td-n">${i + 1}</td>
       <td class="td-ti">${escapeHtml(t.title)}</td>
-      <td class="td-ar">${escapeHtml(t.artist)}</td>
+      <td class="td-ar">${t.artist && t.artist !== '\u2014' ? `<button type="button" class="ar-link" data-artist="${escapeHtml(t.artist)}" data-song="${escapeHtml(t.title)}" title="More about ${escapeHtml(t.artist)}">${escapeHtml(t.artist)}</button>` : escapeHtml(t.artist)}</td>
       <td class="td-tm">${new Date(t.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}</td>
     </tr>`).join('');
     return;
@@ -1082,10 +1088,14 @@ function renderHist() {
   histBody.innerHTML = hist.map((t, i) => `<tr>
     <td class="td-n">${i + 1}</td>
     <td class="td-ti">${escapeHtml(t.title)}</td>
-    <td class="td-ar">${escapeHtml(t.artist)}</td>
+    <td class="td-ar">${t.artist && t.artist !== '\u2014' ? `<button type="button" class="ar-link" data-artist="${escapeHtml(t.artist)}" data-song="${escapeHtml(t.title)}" title="More about ${escapeHtml(t.artist)}">${escapeHtml(t.artist)}</button>` : escapeHtml(t.artist)}</td>
     <td class="td-tm">${new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
   </tr>`).join('');
 }
+histBody.addEventListener('click', e => {
+  const b = e.target.closest('.ar-link');
+  if (b && window.M4MBand) M4MBand.open(b.dataset.artist, b.dataset.song);
+});
 renderHist();
 syncLikeBtn();
 
@@ -1187,6 +1197,7 @@ async function poll() {
         lastCombo = 'offair';
         titleEl.textContent = 'Off Air';
         artistEl.textContent = 'Back soon — keep the horns up';
+        bandInfoBtn.hidden = true;
         mobileTitle.textContent = 'Off Air';
         mobileArtist.textContent = 'Back soon';
         showArt(null);
@@ -1230,6 +1241,7 @@ async function poll() {
       await new Promise(res => setTimeout(res, 280));
       titleEl.textContent  = dispTitle  || '\u2014';
       artistEl.textContent = dispArtist || '\u2014';
+      bandInfoBtn.hidden = !dispArtist;
       mobileTitle.textContent = dispTitle || '\u2014';
       mobileArtist.textContent = dispArtist || '\u2014';
       startedAt = Date.now();
@@ -1455,6 +1467,7 @@ document.getElementById('popoutBtn').addEventListener('click', () => {
 });
 </script>
 <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }</script>
+<script src="m4m-band.js?v=1"></script>
 <script src="/m4m-ping.js" defer></script>
 </body>
 </html>
