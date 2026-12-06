@@ -3,6 +3,8 @@
 // Binding: D1 "DB" (mind4metal-recent-tracks, table signups) keeps the signup list.
 // Binding: send_email "REQUESTS" (destination mind4metal@hotmail.com, a verified
 // Email Routing destination, so sends are free and need no Email Sending setup).
+// Route /api/notify-guestbook*: the community page posts each guestbook entry here so the
+// station gets an email (replaces the old Formspree notification).
 const TO = 'mind4metal@hotmail.com';
 const FROM = { email: 'requests@mind4metal.com', name: 'Mind4Metal Requests' };
 const ALLOWED_ORIGINS = ['https://mind4metal.com', 'https://www.mind4metal.com'];
@@ -40,7 +42,9 @@ export default {
     // Honeypot: bots fill the hidden "website" field. Pretend success.
     if (clean(body.website, 200)) return reply({ ok: true }, 200, okOrigin);
 
-    if (new URL(request.url).pathname.startsWith('/api/signup')) return signup(body, request, env, okOrigin);
+    const path = new URL(request.url).pathname;
+    if (path.startsWith('/api/signup')) return signup(body, request, env, okOrigin);
+    if (path.startsWith('/api/notify-guestbook')) return guestbookMail(body, request, env, okOrigin);
 
     const name = clean(body.name, LIMITS.name);
     const artist = clean(body.artist, LIMITS.artist);
@@ -101,4 +105,36 @@ async function signup(body, request, env, okOrigin) {
     console.error('signup mail failed', e && e.code, e && e.message);
   }
   return reply({ ok: true }, 200, okOrigin);
+}
+
+async function guestbookMail(body, request, env, okOrigin) {
+  const name = clean(body.name, 60);
+  const location = clean(body.location, 80);
+  const message = clean(body.message, 500);
+  const rating = clean(body.rating, 12);
+  if (!name || !message) return reply({ ok: false, error: 'name and message are required' }, 400, okOrigin);
+  const country = request.cf && request.cf.country ? request.cf.country : '';
+  const text = [
+    'New guestbook entry on mind4metal.com',
+    '',
+    `Name:     ${name}`,
+    `From:     ${location || 'Unknown'}`,
+    `Rating:   ${rating || 'none'}`,
+    '',
+    message,
+    '',
+    `Sent ${new Date().toISOString()}${country ? ' from ' + country : ''}`,
+  ].join('\n');
+  try {
+    await env.REQUESTS.send({
+      to: TO,
+      from: { email: 'guestbook@mind4metal.com', name: 'Mind4Metal Guestbook' },
+      subject: `Guestbook: ${name} from ${location || 'Unknown'}`.replace(/[\r\n]+/g, ' ').slice(0, 200),
+      text,
+    });
+    return reply({ ok: true }, 200, okOrigin);
+  } catch (e) {
+    console.error('guestbook mail failed', e && e.code, e && e.message);
+    return reply({ ok: false, error: 'send_failed' }, 502, okOrigin);
+  }
 }
