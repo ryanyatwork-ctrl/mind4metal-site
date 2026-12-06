@@ -237,7 +237,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
         <!-- PASTE YOUR BRAVENET FORM CODE HERE, then remove the `hidden` attribute above -->
       </div>
 
-      <!-- Signup form (Formspree) -->
+      <!-- Signup form (site's own /api/signup Worker) -->
       <div id="fallbackSignup">
         <p class="signup-desc">Drop your email below and we'll keep you posted on shows, events &amp; announcements:</p>
         <form id="signupForm">
@@ -322,7 +322,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
 
 <script>
 // ── CONFIG ──────────────────────────────────────────────────────
-const FORMSPREE_SIGNUP = 'xgolbjen';
+const SIGNUP_API_URL = '/api/signup';
 const FORMSPREE_GUESTBOOK = 'mlgwywnz';
 
 // ── TOAST ────────────────────────────────────────────────────────
@@ -351,16 +351,16 @@ document.getElementById('signupForm').addEventListener('submit', async e => {
   const fd = new FormData(e.target);
   if (fd.get('website')) return;
   try {
-    await fetch(`https://formspree.io/f/${FORMSPREE_SIGNUP}`, {
+    const res = await fetch(SIGNUP_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        _subject: 'New Email Signup — Mind4Metal',
         name: fd.get('name'),
         email: fd.get('email'),
-        type: 'email_signup'
+        website: fd.get('website') || ''
       })
     });
+    if (!res.ok) throw new Error('signup failed ' + res.status);
     e.target.reset();
     document.getElementById('signupSuccess').style.display = 'block';
     showToast('You\'re on the list! 🤘 Stay metal!');
