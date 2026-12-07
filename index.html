@@ -251,7 +251,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:0 20px
 .td-ti{color:var(--text);font-weight:600;}
 .td-ar{color:var(--silver2);font-weight:300;}
 .td-tm{color:var(--text-muted);font-size:11px;font-family:'Oswald';letter-spacing:.06em;white-space:nowrap;width:64px;}
-.home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+.home-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;}
 .home-card{display:flex;flex-direction:column;min-height:170px;padding:20px;background:linear-gradient(180deg,rgba(13,15,19,.92),rgba(9,10,13,.92));border:1px solid var(--border2);border-radius:7px;text-decoration:none;color:var(--text);transition:all .18s;text-align:left;font-family:inherit;cursor:pointer;}
 .home-card:hover,.home-card:focus-visible{transform:translateY(-2px);border-color:rgba(255,85,0,.38);box-shadow:0 10px 26px rgba(0,0,0,.35);outline:none;}
 .home-card-icon{font-size:24px;margin-bottom:12px;color:var(--fire2);}
@@ -323,6 +323,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
       <a href="community.html">Community</a>
       <a href="blog.html">Blog</a>
       <a href="shop.html">Shop</a>
+      <a href="support.html">Support</a>
       <button type="button" class="nav-cta" id="navRequestBtn">Request Song</button>
     </div>
     <div class="listener-badge"><span class="fire-dot"></span>Listeners&nbsp;<span class="listener-num" id="listenerCount">&mdash;</span></div>
@@ -368,6 +369,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
     <a href="https://x.com/mind4metal" target="_blank" rel="noopener noreferrer"><span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h5.1l4.3 6.1L17.5 3H20l-6.4 8 7 10h-5.1l-4.7-6.7L5.5 21H3l7.2-8.8L3 3zm4 1.9L16.4 19h1.9L8.9 4.9H7z"/></svg></span> X / Twitter</a>
     <a href="blog.html"><span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.9 3.2a1 1 0 0 1 1.4 0l2.5 2.5a1 1 0 0 1 0 1.4L9.6 18.3 4 20l1.7-5.6L16.9 3.2zm-1.2 3-8.2 8.2-.8 2.9 2.9-.8 8.2-8.2-2.1-2.1z"/></svg></span> Blog</a>
     <a href="shop.html"><span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l-5 3 2 4 2-1v12h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg></span> Merch Shop</a>
+    <a href="support.html"><span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.1 1.8-1.9 3.3-3.1 5.4-3.1 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg></span> Support the Station</a>
     <a href="community.html"><span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2s5 4.7 5 9.7a5 5 0 0 1-10 0c0-1.8.7-3.4 1.6-4.8.3 1 .9 1.9 1.8 2.4C10 6.8 11.2 4.3 12 2z"/></svg></span> Community</a>
     <a href="community.html#guestbook"><span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h13a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm0 2a1 1 0 0 0-1 1v12.2c.3-.1.6-.2 1-.2h12V5H6zm0 15h12v-2H6a1 1 0 0 0 0 2z"/></svg></span> Guestbook</a>
     <a href="mailto:info@mind4metal.com"><span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2.8V17h14V7.8l-7 4.6-7-4.6zM6.3 7l5.7 3.7L17.7 7H6.3z"/></svg></span> Email Us</a>
@@ -510,6 +512,12 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
         <div class="home-card-copy">Pop out a compact player for the corner of your screen while you work, game, or browse.</div>
         <div class="home-card-cta">Launch player</div>
       </a>
+      <a class="home-card" href="support.html">
+        <div class="home-card-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.1 1.8-1.9 3.3-3.1 5.4-3.1 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg></div>
+        <div class="home-card-title">Support the Station</div>
+        <div class="home-card-copy">Chip in through PayPal or Venmo to help keep Mind4Metal Radio streaming.</div>
+        <div class="home-card-cta">Donate</div>
+      </a>
     </div>
     <div class="stream-bar">
       <div class="stream-bar-copy">
@@ -531,6 +539,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
     <a href="https://x.com/mind4metal" target="_blank" rel="noopener noreferrer">X</a>
     <a href="blog.html">Blog</a>
     <a href="shop.html">Shop</a>
+    <a href="support.html">Support</a>
     <a href="mailto:info@mind4metal.com">Email</a>
   </div>
 </footer>
