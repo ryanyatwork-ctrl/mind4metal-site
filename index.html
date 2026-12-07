@@ -82,6 +82,14 @@
             "@type": "Answer",
             "text": "The live player shows Now Playing album art, Recently Played track history, and your saved Favorites. Listeners can also visit the Community guestbook, Blog, and official Mind4Metal Shop from the top navigation."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I contact Mind4Metal Radio?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Email the station at info@mind4metal.com, or find Mind4Metal Radio on Facebook and Instagram."
+          }
         }
       ]
     }
@@ -217,6 +225,14 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:0 20px
 .schedule-time{font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--fire2);}
 .schedule-name{font-family:'Oswald',sans-serif;font-size:17px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#fff;}
 .schedule-desc{font-size:14px;line-height:1.45;color:var(--text-dim);}
+.station-faq{margin-top:16px;padding:20px;background:linear-gradient(180deg,rgba(13,15,19,.92),rgba(9,10,13,.92));border:1px solid var(--border2);border-radius:7px;}
+.station-faq h1{font-family:'Bebas Neue','Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.06em;color:var(--silver);font-weight:400;margin-bottom:6px;}
+.station-faq>p{color:var(--text-dim);font-size:16px;line-height:1.45;margin-bottom:14px;}
+.station-faq h2{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--fire2);margin:14px 0 4px;}
+.station-faq dl{margin:0;}
+.station-faq dt{font-size:17px;font-weight:700;color:var(--text);margin-top:12px;}
+.station-faq dd{margin:4px 0 0;font-size:16px;line-height:1.45;color:var(--text-dim);}
+.station-faq a{color:var(--fire2);}
 .stream-bar{margin-top:16px;padding:16px 20px;background:linear-gradient(180deg,rgba(13,15,19,.92),rgba(9,10,13,.92));border:1px solid var(--border2);border-radius:7px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
 .stream-bar-copy{display:flex;flex-direction:column;gap:3px;}
 .stream-bar-title{font-family:'Oswald',sans-serif;font-size:15px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--silver);}
@@ -521,6 +537,26 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
         <button class="stream-pill-btn primary" type="button" id="installAppBtn" style="display:none;">Install App</button>
       </div>
     </div>
+  </section>
+  <!-- Plain-text station info + FAQ: mirrors the FAQPage JSON-LD so search engines and AI assistants can read it without running JS. -->
+  <section class="station-faq" id="faq" aria-labelledby="stationFaqTitle">
+    <h1 id="stationFaqTitle">Mind4Metal Radio &middot; 24/7 Heavy Metal &amp; Hard Rock Internet Radio</h1>
+    <p>Mind4Metal Radio is an independent internet radio station based in Coeur d&#39;Alene, Idaho, streaming heavy metal, power metal, symphonic metal, thrash, and hard rock from the 80s to now, 24 hours a day, to listeners worldwide.</p>
+    <h2>Frequently Asked Questions</h2>
+    <dl>
+      <dt>What is Mind4Metal Radio?</dt>
+      <dd>Mind4Metal Radio is an independent 24/7 internet radio station streaming heavy metal, power metal, symphonic metal, thrash, and hard rock from the 80s to now worldwide.</dd>
+      <dt>How can I listen to Mind4Metal Radio live?</dt>
+      <dd>Click Listen Live on mind4metal.com to stream the 192 kbps MP3 broadcast directly in your desktop or mobile browser, or launch the pop-out Mini Player to keep listening while browsing. You can also copy the stream URL into VLC, Winamp, or your car audio, or install Mind4Metal as an app on your device.</dd>
+      <dt>What music genres and rotation blocks does Mind4Metal Radio play?</dt>
+      <dd>The 24/7 core stream features 80s to Now Metal, classic hard rock, NWOBHM, and modern shredders, alongside Power &amp; Symphonic daily rotation, listener-driven Request Spotlight picks, and the weekend Thrash &amp; Classic Vault.</dd>
+      <dt>Can I request a song or send a shout-out on Mind4Metal Radio?</dt>
+      <dd>Yes. Use the Request Song button on the live player page to submit an artist, song title, and optional shout-out straight to the station without leaving the stream.</dd>
+      <dt>Where can I see recently played songs, community posts, and merch?</dt>
+      <dd>The live player shows Now Playing album art, Recently Played track history, and your saved Favorites. Listeners can also visit the <a href="community.html">Community</a> guestbook, Blog, and official <a href="shop.html">Mind4Metal Shop</a> from the top navigation.</dd>
+      <dt>How do I contact Mind4Metal Radio?</dt>
+      <dd>Email the station at <a href="mailto:info@mind4metal.com">info@mind4metal.com</a>, or find us on <a href="https://facebook.com/Mind4Metal" target="_blank" rel="noopener noreferrer">Facebook</a> and <a href="https://instagram.com/mind4metalradio" target="_blank" rel="noopener noreferrer">Instagram</a>.</dd>
+    </dl>
   </section>
 </main>
 <footer>
