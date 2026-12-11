@@ -88,7 +88,7 @@ ${extra}${ANALYTICS}
 ${noindex ? '<div class="draft-banner">Draft preview: not published yet</div>\n' : ''}
 <nav>
   <a href="/index.html" class="nav-logo">
-    <img src="/optimized/Mind4Metal_Dragon-256.webp" alt="Mind4Metal" width="40" height="40" decoding="async">
+    <img src="/optimized/Mind4Metal_Dragon-256.webp?v=2" alt="Mind4Metal" width="40" height="40" decoding="async">
     <div class="nav-logo-text">Mind4Metal Radio</div>
   </a>
   <div class="nav-links">
@@ -105,7 +105,7 @@ ${noindex ? '<div class="draft-banner">Draft preview: not published yet</div>\n'
 const FOOT = `
 <footer>
   <div class="footer-left">
-    <img src="/optimized/Mind4Metal_Dragon-256.webp" alt="" class="footer-logo" width="28" height="28" loading="lazy" decoding="async">
+    <img src="/optimized/Mind4Metal_Dragon-256.webp?v=2" alt="" class="footer-logo" width="28" height="28" loading="lazy" decoding="async">
     <span>&copy; ${new Date().getUTCFullYear()} Mind4Metal Radio &middot; Coeur d'Alene, Idaho</span>
   </div>
   <div class="footer-links"><a href="/blog.html">Blog</a><a href="/feed.xml">RSS</a></div>
@@ -140,7 +140,7 @@ const index = head({
   title: 'Mind4Metal · Blog',
   description: 'Mind4Metal Radio Blog: band spotlights, new releases, station news and how to listen.',
   url: '/blog.html',
-  image: '/optimized/Mind4Metal_Banner-og.jpg'
+  image: '/optimized/Mind4Metal_Banner-og.jpg?v=2'
 }) + `
 <div class="page-header">
   <h1>The <span>Blog</span></h1>

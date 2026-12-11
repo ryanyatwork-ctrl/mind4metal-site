@@ -93,7 +93,7 @@
 
     drawer.innerHTML =
       '<div class="m4m-drawer-head">' +
-        '<div class="m4m-drawer-brand"><img src="/optimized/Mind4Metal_Dragon-256.webp" alt="" width="28" height="28">Mind4Metal</div>' +
+        '<div class="m4m-drawer-brand"><img src="/optimized/Mind4Metal_Dragon-256.webp?v=2" alt="" width="28" height="28">Mind4Metal</div>' +
         '<button type="button" class="m4m-drawer-close" aria-label="Close navigation menu">&#x2715;</button>' +
       '</div>' +
       '<div class="m4m-drawer-links">' +
