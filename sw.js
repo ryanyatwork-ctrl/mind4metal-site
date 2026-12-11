@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mind4metal-v13';
+const CACHE_NAME = 'mind4metal-v14';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
