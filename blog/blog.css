@@ -102,3 +102,8 @@ footer{background:rgba(0,0,0,.6);border-top:1px solid rgba(255,85,0,.14);padding
 @media(max-width:760px){.featured{grid-template-columns:1fr;}.featured .info{padding:20px;}}
 @media(max-width:600px){nav{padding:0 12px;}.nav-logo-text{display:none;}.nav-links a{padding:5px 9px;}.nav-links a.nav-support{display:none;}.nav-links a span{display:none;}.bg-fixed::before{display:none;}.grid{grid-template-columns:1fr;}.prose{font-size:17px;}}
 .story-pending{border:2px dashed #ffcc00;border-radius:8px;padding:16px 18px;color:#ffcc00;background:rgba(255,204,0,0.06);font-weight:600;}
+.discography{list-style:none;padding:0;margin:0 0 18px;}
+.discography li{padding:7px 0;border-bottom:1px solid var(--border2);}
+.disco-year{display:inline-block;min-width:52px;color:var(--fire2);font-family:'Oswald',sans-serif;font-weight:600;letter-spacing:.06em;}
+.affiliate a{font-family:'Oswald',sans-serif;font-weight:600;letter-spacing:.06em;color:var(--fire2);}
+.disclosure{font-size:13px;color:var(--text-muted);margin-top:4px;}
