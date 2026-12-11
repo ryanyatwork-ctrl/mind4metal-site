@@ -94,6 +94,8 @@ ${noindex ? '<div class="draft-banner">Draft preview: not published yet</div>\n'
     <a href="/index.html">&larr; <span>Listen </span>Live</a>
     <a href="/community.html">Community</a>
     <a href="/blog.html" class="active">Blog</a>
+    <a href="/shop.html">Shop</a>
+    <a href="/support.html" class="nav-support">Support</a>
   </div>
 </nav>
 `;
@@ -257,10 +259,14 @@ await writeFile(path.join(ROOT, 'feed.xml'), rss);
 
 const today = new Date().toISOString().slice(0, 10);
 const newest = live[0]?.date || today;
+// Keep every page the sitemap already lists (home, community, shop, support, seasonal pages...),
+// and rebuild only the blog index line and the blog post lines.
+const smPath = path.join(ROOT, 'sitemap.xml');
+const existing = existsSync(smPath) ? (await readFile(smPath, 'utf8')).split('\n')
+  .filter(l => l.trim().startsWith('<url>') && !l.includes('/blog.html<') && !l.includes('/blog/')) : [];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${SITE}/</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
-  <url><loc>${SITE}/community.html</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+${existing.join('\n')}
   <url><loc>${SITE}/blog.html</loc><lastmod>${newest}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
 ${live.map(p => `  <url><loc>${SITE}${p.url}</loc><lastmod>${p.date}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`).join('\n')}
 </urlset>

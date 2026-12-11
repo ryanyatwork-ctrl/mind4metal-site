@@ -1,0 +1,15 @@
+# Replaces the dashboard-made Worker of the same name.
+# Its existing variables and secrets (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID if set) are kept.
+name = "mind4metal-stream-watch"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+keep_vars = true
+
+# Every 2 minutes (was every minute). Alerts after 2 failed checks in a row (~4 min).
+[triggers]
+crons = ["*/2 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mind4metal-stream-watch"
+database_id = "5e50dc3e-c2e4-412e-a546-279700d22098"

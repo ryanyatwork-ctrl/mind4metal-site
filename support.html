@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Mind4Metal · Support the Station</title>
+<meta name="description" content="Help keep Mind4Metal Radio on the air. Chip in any amount through PayPal or Venmo.">
+<link rel="icon" type="image/png" href="optimized/Mind4Metal_Dragon-256.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://j.bellevillesystems.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://j.bellevillesystems.com; worker-src 'self' blob:; base-uri 'self';">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
+<!-- Open Graph / Twitter -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mind4Metal Radio">
+<meta property="og:title" content="Mind4Metal · Support the Station">
+<meta property="og:description" content="Help keep Mind4Metal Radio on the air. Chip in through PayPal or Venmo.">
+<meta property="og:url" content="https://mind4metal.com/support.html">
+<meta property="og:image" content="https://mind4metal.com/optimized/Mind4Metal_Banner-og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{
+  --fire:#ff5500;--fire2:#ff8800;--fire-glow:rgba(255,85,0,0.4);--fire-dim:rgba(255,85,0,0.12);
+  --bg:#07080a;--bg2:#0d0f13;--steel:#1a1e26;--steel2:#222633;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#dde1e8;--text-dim:rgba(221,225,232,0.55);--text-muted:rgba(221,225,232,0.3);
+  --silver:#c8d0dc;--silver2:#8a94a0;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'Barlow Condensed',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+.bg-fixed{position:fixed;inset:0;z-index:0;background:var(--bg);}
+.bg-fixed::before{content:'';position:absolute;inset:0;background-image:url('optimized/Mind4Metal_Background.webp');background-size:85% auto;background-position:center center;background-repeat:no-repeat;opacity:0.035;filter:grayscale(30%);}
+.bg-fixed::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(255,85,0,0.05) 0%,transparent 60%);}
+.wrapper{position:relative;z-index:1;}
+nav{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:72px;background:linear-gradient(180deg,rgba(5,6,8,0.97) 0%,rgba(10,12,16,0.96) 100%);border-bottom:1px solid rgba(255,85,0,0.22);box-shadow:0 4px 20px rgba(0,0,0,0.8);position:-webkit-sticky;position:sticky;top:0;z-index:100;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+.nav-logo img{height:44px;filter:drop-shadow(0 0 10px rgba(255,85,0,0.5));}
+.nav-logo-text{font-family:'Oswald',sans-serif;font-size:15px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--silver2);}
+.nav-links{display:flex;gap:5px;}
+.nav-links a{padding:5px 12px;border-radius:3px;background:rgba(0,0,0,0.4);border:1px solid var(--border2);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--silver2);text-decoration:none;transition:all .18s;}
+.nav-links a:hover,.nav-links a.active{color:var(--fire2);border-color:rgba(255,85,0,0.4);background:rgba(255,85,0,0.08);}
+.page-header{text-align:center;padding:52px 24px 40px;border-bottom:1px solid rgba(255,85,0,0.1);}
+.page-header h1{font-family:'Oswald',sans-serif;font-size:clamp(28px,5vw,52px);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;text-shadow:0 0 40px rgba(255,85,0,0.3);margin-bottom:10px;}
+.page-header h1 span{color:var(--fire2);}
+.page-header p{font-size:16px;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;}
+.main{max-width:900px;margin:0 auto;padding:44px 24px 80px;}
+.card{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;margin-bottom:28px;overflow:hidden;}
+.card-head{padding:18px 24px;border-bottom:1px solid rgba(255,85,0,0.14);background:rgba(0,0,0,0.3);display:flex;align-items:center;gap:12px;}
+.card-icon{font-size:20px;}
+.card-title{font-family:'Oswald',sans-serif;font-size:18px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--silver);}
+.card-sub{font-size:12px;color:var(--text-muted);letter-spacing:.06em;margin-top:2px;}
+.card-body{padding:24px;}
+.fire-bar{height:2px;background:linear-gradient(90deg,var(--fire),var(--fire2),rgba(255,136,0,0.15),transparent);border-radius:2px;margin-bottom:22px;}
+.coming-soon{text-align:center;padding:30px 10px;color:var(--text-muted);}
+.coming-soon .big{font-size:48px;margin-bottom:14px;}
+.coming-soon p{font-size:16px;line-height:1.7;letter-spacing:.04em;max-width:540px;margin:0 auto 10px;}
+.post-meta{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--fire2);margin-bottom:8px;}
+.post-body{font-size:16px;line-height:1.65;color:var(--text-dim);letter-spacing:.02em;}
+.post-body p+p{margin-top:12px;}
+.cta{display:inline-block;margin-top:18px;padding:11px 22px;background:linear-gradient(135deg,var(--fire),var(--fire2));border-radius:4px;color:#fff;font-family:'Oswald',sans-serif;font-size:14px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;transition:all .2s;box-shadow:0 4px 16px rgba(255,85,0,0.3);}
+.cta:hover{box-shadow:0 4px 24px rgba(255,85,0,0.55);transform:translateY(-1px);}
+footer{background:rgba(0,0,0,.6);border-top:1px solid rgba(255,85,0,.14);padding:18px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.footer-left{display:flex;align-items:center;gap:9px;font-size:11px;letter-spacing:.07em;color:var(--text-muted);text-transform:uppercase;}
+.footer-logo{height:28px;opacity:.9;filter:brightness(1.35) drop-shadow(0 0 6px rgba(255,136,0,.55));}
+@media(max-width:600px){nav{padding:0 12px;}.nav-logo-text{display:none;}.nav-links a{padding:5px 9px;}.nav-links a span{display:none;}.bg-fixed::before{display:none;}}
+.support-intro{text-align:center;font-size:17px;line-height:1.6;color:var(--text-dim);letter-spacing:.03em;max-width:620px;margin:0 auto 34px;}
+.give-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-bottom:30px;}
+.give-card{display:flex;flex-direction:column;align-items:center;text-align:center;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:28px 22px 24px;}
+.give-name{font-family:'Oswald',sans-serif;font-size:22px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;margin-bottom:6px;}
+.give-sub{font-size:14px;line-height:1.45;color:var(--text-dim);letter-spacing:.02em;margin-bottom:20px;}
+.give-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;max-width:280px;padding:14px 22px;border-radius:5px;color:#fff;font-family:'Oswald',sans-serif;font-size:16px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;transition:all .2s;}
+.give-btn .ic{width:20px;height:20px;fill:currentColor;}
+.give-btn.paypal{background:#0070e0;box-shadow:0 4px 16px rgba(0,112,224,0.35);}
+.give-btn.paypal:hover,.give-btn.paypal:focus-visible{background:#1a82f0;box-shadow:0 4px 24px rgba(0,112,224,0.55);transform:translateY(-1px);}
+.give-btn.venmo{background:#008cff;box-shadow:0 4px 16px rgba(0,140,255,0.35);}
+.give-btn.venmo:hover,.give-btn.venmo:focus-visible{background:#1f9bff;box-shadow:0 4px 24px rgba(0,140,255,0.55);transform:translateY(-1px);}
+.give-qr{margin-top:22px;display:flex;flex-direction:column;align-items:center;gap:10px;}
+.give-qr img{display:block;width:190px;height:190px;padding:8px;background:#fff;border-radius:8px;border:2px solid rgba(255,85,0,0.35);}
+.give-qr span{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);}
+.support-thanks{text-align:center;margin-top:8px;}
+.support-thanks .big{font-family:'Oswald',sans-serif;font-size:20px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fire2);}
+.support-note{font-size:13px;color:var(--text-muted);letter-spacing:.05em;margin-top:10px;line-height:1.6;}
+.support-note a{color:var(--silver2);}
+.support-more{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:22px;}
+.support-more a{padding:10px 16px;border:1px solid var(--border2);border-radius:5px;background:rgba(0,0,0,0.3);color:var(--silver);text-decoration:none;font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;transition:all .18s;}
+.support-more a:hover,.support-more a:focus-visible{color:var(--fire2);border-color:rgba(255,85,0,0.4);background:rgba(255,85,0,0.08);}
+@media(max-width:700px){.give-grid{grid-template-columns:1fr;}.give-qr{display:none;}}
+@media(max-width:600px){.nav-links a.nav-support{display:none;}}
+</style>
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-EVLV2T57J8"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-EVLV2T57J8");</script>
+<script>
+!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host+"/static/array.full.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'https://j.bellevillesystems.com', ui_host: 'https://us.posthog.com', defaults: '2025-05-24', person_profiles: 'identified_only'});
+</script>
+</head>
+<body>
+<div class="bg-fixed"></div>
+<div class="wrapper">
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    <img src="optimized/Mind4Metal_Dragon-256.png" alt="Mind4Metal" width="44" height="44" decoding="async">
+    <div class="nav-logo-text">Mind4Metal Radio</div>
+  </a>
+  <div class="nav-links">
+    <a href="index.html">&larr; <span>Listen </span>Live</a>
+    <a href="community.html">Community</a>
+    <a href="blog.html">Blog</a>
+    <a href="shop.html">Shop</a>
+    <a href="support.html" class="active nav-support">Support</a>
+  </div>
+</nav>
+
+<div class="page-header">
+  <h1>Support the <span>Station</span></h1>
+  <p>Help Keep Mind4Metal on the Air</p>
+</div>
+
+<main class="main">
+  <p class="support-intro">If Mind4Metal Radio has given you a few good hours of metal, you can chip in to help keep the stream running. Any amount helps, and every bit goes toward keeping the station on the air.</p>
+
+  <div class="m4m-goal full"></div>
+
+  <div class="give-grid">
+    <section class="give-card" aria-labelledby="paypalTitle">
+      <div class="give-name" id="paypalTitle">PayPal</div>
+      <div class="give-sub">Send any amount with your PayPal account or card.</div>
+      <a class="give-btn paypal" href="https://www.paypal.com/qrcodes/p2pqrc/U4VRSH3XCNXMQ" target="_blank" rel="noopener noreferrer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.1 1.8-1.9 3.3-3.1 5.4-3.1 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg> Donate with PayPal</a>
+      <div class="give-qr">
+        <img src="images/support/paypal-qr.svg" alt="QR code for the Mind4Metal PayPal donation link" width="190" height="190" loading="lazy" decoding="async">
+        <span>Or scan with your phone</span>
+      </div>
+    </section>
+    <section class="give-card" aria-labelledby="venmoTitle">
+      <div class="give-name" id="venmoTitle">Venmo</div>
+      <div class="give-sub">Send any amount from the Venmo app.</div>
+      <a class="give-btn venmo" href="https://venmo.com/code?user_id=2424188073672704757&amp;created=1796662574" target="_blank" rel="noopener noreferrer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.1 1.8-1.9 3.3-3.1 5.4-3.1 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg> Donate with Venmo</a>
+      <div class="give-qr">
+        <img src="images/support/venmo-qr.svg" alt="QR code for the Mind4Metal Venmo donation link" width="190" height="190" loading="lazy" decoding="async">
+        <span>Or scan with your phone</span>
+      </div>
+    </section>
+  </div>
+
+  <div class="support-thanks">
+    <div class="big">Thank you for keeping the metal flowing &#x1F918;</div>
+    <p class="support-note">Payments are handled by PayPal and Venmo. Donations aren't tax-deductible.</p>
+    <div class="support-more">
+      <a href="shop.html">Grab some merch</a>
+      <a href="community.html#signup">Join the community</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-left">
+    <img src="optimized/Mind4Metal_Dragon-256.png" alt="" class="footer-logo" width="28" height="28" loading="lazy" decoding="async">
+    <span>&copy; 2026 Mind4Metal Radio &middot; Coeur d'Alene, Idaho</span>
+  </div>
+</footer>
+</div>
+<script src="m4m-goal.js" defer></script>
+</body>
+</html>

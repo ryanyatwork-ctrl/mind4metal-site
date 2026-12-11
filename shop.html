@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Mind4Metal · Shop</title>
+<meta name="description" content="Official Mind4Metal merch: heavyweight metal tees, hoodies, stickers and mugs, printed to order in the USA.">
+<link rel="icon" type="image/png" href="optimized/Mind4Metal_Dragon-256.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://j.bellevillesystems.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://j.bellevillesystems.com; worker-src 'self' blob:; base-uri 'self';">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
+<!-- Open Graph / Twitter -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mind4Metal Radio">
+<meta property="og:title" content="Mind4Metal · Shop">
+<meta property="og:description" content="Official Mind4Metal merch: tees, hoodies, stickers and mugs.">
+<meta property="og:url" content="https://mind4metal.com/shop.html">
+<meta property="og:image" content="https://mind4metal.com/optimized/Mind4Metal_Banner-og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{
+  --fire:#ff5500;--fire2:#ff8800;--fire-glow:rgba(255,85,0,0.4);--fire-dim:rgba(255,85,0,0.12);
+  --bg:#07080a;--bg2:#0d0f13;--steel:#1a1e26;--steel2:#222633;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#dde1e8;--text-dim:rgba(221,225,232,0.55);--text-muted:rgba(221,225,232,0.3);
+  --silver:#c8d0dc;--silver2:#8a94a0;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'Barlow Condensed',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+.bg-fixed{position:fixed;inset:0;z-index:0;background:var(--bg);}
+.bg-fixed::before{content:'';position:absolute;inset:0;background-image:url('optimized/Mind4Metal_Background.webp');background-size:85% auto;background-position:center center;background-repeat:no-repeat;opacity:0.035;filter:grayscale(30%);}
+.bg-fixed::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(255,85,0,0.05) 0%,transparent 60%);}
+.wrapper{position:relative;z-index:1;}
+nav{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:72px;background:linear-gradient(180deg,rgba(5,6,8,0.97) 0%,rgba(10,12,16,0.96) 100%);border-bottom:1px solid rgba(255,85,0,0.22);box-shadow:0 4px 20px rgba(0,0,0,0.8);position:-webkit-sticky;position:sticky;top:0;z-index:100;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+.nav-logo img{height:44px;filter:drop-shadow(0 0 10px rgba(255,85,0,0.5));}
+.nav-logo-text{font-family:'Oswald',sans-serif;font-size:15px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--silver2);}
+.nav-links{display:flex;gap:5px;}
+.nav-links a{padding:5px 12px;border-radius:3px;background:rgba(0,0,0,0.4);border:1px solid var(--border2);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--silver2);text-decoration:none;transition:all .18s;}
+.nav-links a:hover,.nav-links a.active{color:var(--fire2);border-color:rgba(255,85,0,0.4);background:rgba(255,85,0,0.08);}
+.page-header{text-align:center;padding:52px 24px 40px;border-bottom:1px solid rgba(255,85,0,0.1);}
+.page-header h1{font-family:'Oswald',sans-serif;font-size:clamp(28px,5vw,52px);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;text-shadow:0 0 40px rgba(255,85,0,0.3);margin-bottom:10px;}
+.page-header h1 span{color:var(--fire2);}
+.page-header p{font-size:16px;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;}
+.main{max-width:900px;margin:0 auto;padding:44px 24px 80px;}
+.card{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;margin-bottom:28px;overflow:hidden;}
+.card-head{padding:18px 24px;border-bottom:1px solid rgba(255,85,0,0.14);background:rgba(0,0,0,0.3);display:flex;align-items:center;gap:12px;}
+.card-icon{font-size:20px;}
+.card-title{font-family:'Oswald',sans-serif;font-size:18px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--silver);}
+.card-sub{font-size:12px;color:var(--text-muted);letter-spacing:.06em;margin-top:2px;}
+.card-body{padding:24px;}
+.fire-bar{height:2px;background:linear-gradient(90deg,var(--fire),var(--fire2),rgba(255,136,0,0.15),transparent);border-radius:2px;margin-bottom:22px;}
+.coming-soon{text-align:center;padding:30px 10px;color:var(--text-muted);}
+.coming-soon .big{font-size:48px;margin-bottom:14px;}
+.coming-soon p{font-size:16px;line-height:1.7;letter-spacing:.04em;max-width:540px;margin:0 auto 10px;}
+.post-meta{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--fire2);margin-bottom:8px;}
+.post-body{font-size:16px;line-height:1.65;color:var(--text-dim);letter-spacing:.02em;}
+.post-body p+p{margin-top:12px;}
+.cta{display:inline-block;margin-top:18px;padding:11px 22px;background:linear-gradient(135deg,var(--fire),var(--fire2));border-radius:4px;color:#fff;font-family:'Oswald',sans-serif;font-size:14px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;transition:all .2s;box-shadow:0 4px 16px rgba(255,85,0,0.3);}
+.cta:hover{box-shadow:0 4px 24px rgba(255,85,0,0.55);transform:translateY(-1px);}
+footer{background:rgba(0,0,0,.6);border-top:1px solid rgba(255,85,0,.14);padding:18px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.footer-left{display:flex;align-items:center;gap:9px;font-size:11px;letter-spacing:.07em;color:var(--text-muted);text-transform:uppercase;}
+.footer-logo{height:28px;opacity:.9;filter:brightness(1.35) drop-shadow(0 0 6px rgba(255,136,0,.55));}
+@media(max-width:600px){nav{padding:0 12px;}.nav-logo-text{display:none;}.nav-links a{padding:5px 9px;}.nav-links a span{display:none;}.bg-fixed::before{display:none;}}
+.shop-intro{text-align:center;font-size:17px;line-height:1.6;color:var(--text-dim);letter-spacing:.03em;max-width:620px;margin:0 auto 34px;}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px;margin-bottom:36px;}
+.product{display:flex;flex-direction:column;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;overflow:hidden;text-decoration:none;color:inherit;transition:border-color .2s,transform .2s,box-shadow .2s;}
+.product:hover,.product:focus-visible{border-color:rgba(255,85,0,0.5);transform:translateY(-2px);box-shadow:0 6px 24px rgba(255,85,0,0.18);}
+.product img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;background:#fff;}
+.product-info{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1;}
+.product-name{font-family:'Oswald',sans-serif;font-size:17px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#fff;}
+.product-desc{font-size:14px;line-height:1.45;color:var(--text-dim);letter-spacing:.02em;flex:1;}
+.product-link{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--fire2);margin-top:4px;}
+.more-gear{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;}
+.more-gear a{display:block;padding:12px 14px;border:1px solid var(--border2);border-radius:6px;background:rgba(0,0,0,0.3);color:var(--silver);text-decoration:none;font-size:15px;letter-spacing:.04em;transition:all .18s;}
+.more-gear a:hover,.more-gear a:focus-visible{color:var(--fire2);border-color:rgba(255,85,0,0.4);background:rgba(255,85,0,0.08);}
+.shop-cta{text-align:center;margin-top:34px;}
+.shop-note{font-size:13px;color:var(--text-muted);letter-spacing:.05em;margin-top:12px;}
+@media(max-width:600px){.nav-links a.nav-support{display:none;}}
+</style>
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-EVLV2T57J8"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-EVLV2T57J8");</script>
+<script>
+!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host+"/static/array.full.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'https://j.bellevillesystems.com', ui_host: 'https://us.posthog.com', defaults: '2025-05-24', person_profiles: 'identified_only'});
+</script>
+</head>
+<body>
+<div class="bg-fixed"></div>
+<div class="wrapper">
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    <img src="optimized/Mind4Metal_Dragon-256.png" alt="Mind4Metal" width="44" height="44" decoding="async">
+    <div class="nav-logo-text">Mind4Metal Radio</div>
+  </a>
+  <div class="nav-links">
+    <a href="index.html">&larr; <span>Listen </span>Live</a>
+    <a href="community.html">Community</a>
+    <a href="blog.html">Blog</a>
+    <a href="shop.html" class="active">Shop</a>
+    <a href="support.html" class="nav-support">Support</a>
+  </div>
+</nav>
+
+<div class="page-header">
+  <h1>The Merch <span>Shop</span></h1>
+  <p>Official Mind4Metal Gear</p>
+</div>
+
+<main class="main">
+  <p class="shop-intro">Wear the station. Heavyweight Comfort Colors tees and hoodies, printed to order in the USA. Every order supports Mind4Metal Radio.</p>
+
+  <div class="shop-grid">
+    <a class="product" href="https://www.etsy.com/listing/4622990798/mind4metal-flame-dragon-guitar-shirt" target="_blank" rel="noopener noreferrer">
+      <img src="images/shop/m4m-flame-dragon-tee.webp" alt="Mind4Metal Flame Dragon Tee" width="505" height="504" loading="lazy" decoding="async">
+      <div class="product-info">
+        <div class="product-name">Flame Dragon Tee</div>
+        <div class="product-desc">A fire-breathing dragon gripping a guitar inside the Mind4Metal crest.</div>
+        <div class="product-link">View on Etsy &rarr;</div>
+      </div>
+    </a>
+    <a class="product" href="https://www.etsy.com/listing/4622973868/mind4metal-dragon-guitar-shirt-heavy" target="_blank" rel="noopener noreferrer">
+      <img src="images/shop/m4m-dragon-guitar-tee.webp" alt="Mind4Metal Dragon Guitar Tee" width="505" height="504" loading="lazy" decoding="async">
+      <div class="product-info">
+        <div class="product-name">Dragon Guitar Tee</div>
+        <div class="product-desc">The battle-scarred Mind4Metal dragon in a riveted steel gear crest.</div>
+        <div class="product-link">View on Etsy &rarr;</div>
+      </div>
+    </a>
+    <a class="product" href="https://www.etsy.com/listing/4622964883/mind4metal-electric-eagle-shirt-80s" target="_blank" rel="noopener noreferrer">
+      <img src="images/shop/m4m-electric-eagle-tee.webp" alt="Mind4Metal Electric Eagle Tee" width="505" height="504" loading="lazy" decoding="async">
+      <div class="product-info">
+        <div class="product-name">Electric Eagle Tee</div>
+        <div class="product-desc">Chrome wings, crossed guitars and blue lightning. Pure 80s metal.</div>
+        <div class="product-link">View on Etsy &rarr;</div>
+      </div>
+    </a>
+    <a class="product" href="https://www.etsy.com/listing/4622964961/mind4metal-iron-knight-guitar-shirt" target="_blank" rel="noopener noreferrer">
+      <img src="images/shop/m4m-iron-knight-tee.webp" alt="Mind4Metal Iron Knight Tee" width="505" height="504" loading="lazy" decoding="async">
+      <div class="product-info">
+        <div class="product-name">Iron Knight Tee</div>
+        <div class="product-desc">A crusader helm fused with a guitar neck and blazing blue lightning.</div>
+        <div class="product-link">View on Etsy &rarr;</div>
+      </div>
+    </a>
+    <a class="product" href="https://www.etsy.com/listing/4622974108/mind4metal-chrome-horns-shirt-heavy" target="_blank" rel="noopener noreferrer">
+      <img src="images/shop/m4m-chrome-horns-tee.webp" alt="Mind4Metal Chrome Horns Tee" width="505" height="504" loading="lazy" decoding="async">
+      <div class="product-info">
+        <div class="product-name">Chrome Horns Tee</div>
+        <div class="product-desc">An armored rock-on hand rising out of electric blue flames.</div>
+        <div class="product-link">View on Etsy &rarr;</div>
+      </div>
+    </a>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <span class="card-icon">&#x1F918;</span>
+      <div>
+        <div class="card-title">More Gear</div>
+        <div class="card-sub">Hoodies, stickers and mugs</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <ul class="more-gear">
+        <li><a href="https://www.etsy.com/listing/4622964843/mind4metal-dragon-guitar-hoodie-heavy" target="_blank" rel="noopener noreferrer">Dragon Guitar Hoodie</a></li>
+        <li><a href="https://www.etsy.com/listing/4622973988/mind4metal-electric-eagle-hoodie-80s" target="_blank" rel="noopener noreferrer">Electric Eagle Hoodie</a></li>
+        <li><a href="https://www.etsy.com/listing/4622974064/mind4metal-iron-knight-guitar-hoodie" target="_blank" rel="noopener noreferrer">Iron Knight Hoodie</a></li>
+        <li><a href="https://www.etsy.com/listing/4622974144/mind4metal-chrome-horns-hoodie-heavy" target="_blank" rel="noopener noreferrer">Chrome Horns Hoodie</a></li>
+        <li><a href="https://www.etsy.com/listing/4622985808/mind4metal-dragon-holographic-sticker" target="_blank" rel="noopener noreferrer">Dragon Holographic Sticker</a></li>
+        <li><a href="https://www.etsy.com/listing/4622985520/mind4metal-dragon-guitar-black-coffee" target="_blank" rel="noopener noreferrer">Dragon Guitar Black Coffee Mug</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="shop-cta">
+    <a class="cta" href="https://www.etsy.com/shop/LakeTownThreads" target="_blank" rel="noopener noreferrer">Visit the Full Store on Etsy</a>
+    <p class="shop-note">Orders, sizes, shipping and returns are handled by Etsy.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-left">
+    <img src="optimized/Mind4Metal_Dragon-256.png" alt="" class="footer-logo" width="28" height="28" loading="lazy" decoding="async">
+    <span>&copy; 2026 Mind4Metal Radio &middot; Coeur d'Alene, Idaho</span>
+  </div>
+</footer>
+</div>
+</body>
+</html>

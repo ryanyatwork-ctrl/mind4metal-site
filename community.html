@@ -6,7 +6,7 @@
 <title>Mind4Metal · Community</title>
 <meta name="description" content="Mind4Metal Radio Community — Sign up for updates and leave a message in the guestbook!">
 <link rel="icon" type="image/png" href="optimized/Mind4Metal_Dragon-256.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://j.bellevillesystems.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://formspree.io https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://j.bellevillesystems.com; worker-src 'self' blob:; base-uri 'self'; form-action 'self' https://formspree.io;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://j.bellevillesystems.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://j.bellevillesystems.com; worker-src 'self' blob:; base-uri 'self'; form-action 'self';">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
 
@@ -177,9 +177,12 @@ footer{background:rgba(0,0,0,.6);border-top:1px solid rgba(255,85,0,.14);padding
   .signup-row{flex-direction:column;}
   .gb-row{grid-template-columns:1fr;}
   nav{padding:0 12px;}
+  .nav-logo-text{display:none;}
+  .nav-links a{padding:5px 9px;}
   .nav-links a span{display:none;}
   .bg-fixed::before{display:none;}
 }
+@media(max-width:600px){.nav-links a.nav-support{display:none;}}
 </style>
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-EVLV2T57J8"></script>
@@ -203,6 +206,8 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
     <a href="#signup" class="active">Updates</a>
     <a href="#guestbook">Guestbook</a>
     <a href="blog.html">Blog</a>
+    <a href="shop.html">Shop</a>
+    <a href="support.html" class="nav-support">Support</a>
   </div>
 </nav>
 
@@ -234,7 +239,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
         <!-- PASTE YOUR BRAVENET FORM CODE HERE, then remove the `hidden` attribute above -->
       </div>
 
-      <!-- Signup form (Formspree) -->
+      <!-- Signup form (site's own /api/signup Worker) -->
       <div id="fallbackSignup">
         <p class="signup-desc">Drop your email below and we'll keep you posted on shows, events &amp; announcements:</p>
         <form id="signupForm">
@@ -319,8 +324,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
 
 <script>
 // ── CONFIG ──────────────────────────────────────────────────────
-const FORMSPREE_SIGNUP = 'xgolbjen';
-const FORMSPREE_GUESTBOOK = 'mlgwywnz';
+const SIGNUP_API_URL = '/api/signup';
 
 // ── TOAST ────────────────────────────────────────────────────────
 function showToast(msg) {
@@ -348,16 +352,16 @@ document.getElementById('signupForm').addEventListener('submit', async e => {
   const fd = new FormData(e.target);
   if (fd.get('website')) return;
   try {
-    await fetch(`https://formspree.io/f/${FORMSPREE_SIGNUP}`, {
+    const res = await fetch(SIGNUP_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        _subject: 'New Email Signup — Mind4Metal',
         name: fd.get('name'),
         email: fd.get('email'),
-        type: 'email_signup'
+        website: fd.get('website') || ''
       })
     });
+    if (!res.ok) throw new Error('signup failed ' + res.status);
     e.target.reset();
     document.getElementById('signupSuccess').style.display = 'block';
     showToast('You\'re on the list! 🤘 Stay metal!');
@@ -367,8 +371,9 @@ document.getElementById('signupForm').addEventListener('submit', async e => {
 });
 
 // ── GUESTBOOK SUBMIT ─────────────────────────────────────────────
-// Entries go to the site's D1-backed guestbook API (visible to everyone),
-// plus a Formspree copy so the station gets an email notification.
+// Entries go to the site's shared guestbook (/api/guestbook, visible to everyone). The Worker
+// emails the station with a link to hide each entry. Only if saving fails does the page keep the
+// entry in this browser and send the email through /api/notify-guestbook instead.
 document.getElementById('gbForm').addEventListener('submit', async e => {
   e.preventDefault();
   const fd = new FormData(e.target);
@@ -393,6 +398,7 @@ document.getElementById('gbForm').addEventListener('submit', async e => {
       });
       if (r.status === 429) { showToast('Easy there — try again in a little while. 🤘'); return; }
       const d = await r.json().catch(() => ({}));
+      if (r.status === 400 && d.message) { showToast(d.message); return; }
       if (r.ok && d.ok !== false) savedToServer = true;
     } catch {}
 
@@ -402,14 +408,14 @@ document.getElementById('gbForm').addEventListener('submit', async e => {
       if (!Array.isArray(localEntries)) localEntries = [];
       localEntries.unshift({ ...entry, created_at: new Date().toISOString() });
       localStorage.setItem('m4mGuestbookFallback', JSON.stringify(localEntries.slice(0, 50)));
-    }
 
-    // Email notification to the station (best-effort, ignore failures)
-    fetch(`https://formspree.io/f/${FORMSPREE_GUESTBOOK}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ _subject: `Guestbook: ${entry.name} from ${entry.location || 'Unknown'}`, ...entry })
-    }).catch(() => {});
+      // Email the station instead (best-effort, ignore failures)
+      fetch('/api/notify-guestbook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry)
+      }).catch(() => {});
+    }
 
     e.target.reset();
     rating = 0;
