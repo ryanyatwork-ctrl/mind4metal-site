@@ -48,8 +48,8 @@
       "category": "station-news",
       "title": "Welcome to the Upgraded Mind4Metal Radio",
       "excerpt": "24/7 at 192 kbps with hard rock, classic 80s metal, power metal and modern shredders, plus favorites and a pop-out Mini Player.",
-      "image": "/optimized/Mind4Metal_Banner-og.jpg",
-      "imageAlt": "Mind4Metal Radio banner",
+      "image": "/images/blog/station-upgrade.webp",
+      "imageAlt": "Mind4Metal Radio studio mixing console with glowing orange VU meters",
       "tags": ["Station Update"]
     },
     {
@@ -59,8 +59,8 @@
       "category": "station-news",
       "title": "Shape the Rotation: Send Us Your Requests",
       "excerpt": "NWOBHM deep cuts, Japanese power metal anthems or a local band tearing up the Pacific Northwest. Tell us what you're cranking.",
-      "image": "/optimized/Mind4Metal_Dragon-256.webp",
-      "imageAlt": "Mind4Metal dragon logo",
+      "image": "/images/blog/requests-spotlight.webp",
+      "imageAlt": "Electric heavy metal guitar leaning against a glowing tube amplifier",
       "tags": ["Listener Driven"]
     },
     {
@@ -70,8 +70,8 @@
       "category": "how-to-listen",
       "title": "Listen Anywhere: Desktop, Mobile & Direct Stream",
       "excerpt": "The Mini Player, installing Mind4Metal on your phone's home screen, and the direct stream link for VLC, foobar2000 or Winamp.",
-      "image": "/optimized/Mind4Metal_Dragon-256.webp",
-      "imageAlt": "Mind4Metal dragon logo",
+      "image": "/images/blog/listen-anywhere.webp",
+      "imageAlt": "Matte black studio headphones with glowing orange audio waveform",
       "tags": ["Tips"]
     }
   ]

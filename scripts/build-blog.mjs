@@ -26,6 +26,7 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const fmtDate = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const rfc822 = iso => new Date(iso + 'T12:00:00Z').toUTCString();
 const isLogo = img => /Dragon|Banner/i.test(img);
+const isWide = img => /\/images\/blog\//i.test(img);
 
 const data = JSON.parse(await readFile(path.join(ROOT, 'blog/posts.json'), 'utf8'));
 const SITE = data.site.replace(/\/$/, '');
@@ -44,7 +45,7 @@ for (const p of posts) {
   p.url = `/blog/${p.slug}.html`;
 }
 
-const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://j.bellevillesystems.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://j.bellevillesystems.com; worker-src 'self' blob:; base-uri 'self';";
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://j.bellevillesystems.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://j.bellevillesystems.com https://static.cloudflareinsights.com https://cloudflareinsights.com; worker-src 'self' blob:; base-uri 'self';";
 
 const ANALYTICS = `<!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-EVLV2T57J8"></script>
@@ -87,7 +88,7 @@ ${extra}${ANALYTICS}
 ${noindex ? '<div class="draft-banner">Draft preview: not published yet</div>\n' : ''}
 <nav>
   <a href="/index.html" class="nav-logo">
-    <img src="/optimized/Mind4Metal_Dragon-256.png" alt="Mind4Metal" width="44" height="44" decoding="async">
+    <img src="/optimized/Mind4Metal_Dragon-256.webp" alt="Mind4Metal" width="40" height="40" decoding="async">
     <div class="nav-logo-text">Mind4Metal Radio</div>
   </a>
   <div class="nav-links">
@@ -104,12 +105,13 @@ ${noindex ? '<div class="draft-banner">Draft preview: not published yet</div>\n'
 const FOOT = `
 <footer>
   <div class="footer-left">
-    <img src="/optimized/Mind4Metal_Dragon-256.png" alt="" class="footer-logo" width="28" height="28" loading="lazy" decoding="async">
+    <img src="/optimized/Mind4Metal_Dragon-256.webp" alt="" class="footer-logo" width="28" height="28" loading="lazy" decoding="async">
     <span>&copy; ${new Date().getUTCFullYear()} Mind4Metal Radio &middot; Coeur d'Alene, Idaho</span>
   </div>
   <div class="footer-links"><a href="/blog.html">Blog</a><a href="/feed.xml">RSS</a></div>
 </footer>
 </div>
+<script src="/m4m-nav.js" defer></script>
 </body>
 </html>
 `;
@@ -209,7 +211,7 @@ for (const p of posts) {
   <h1>${esc(p.title)}</h1>
   <p class="lede">${esc(p.excerpt)}</p>
   <div class="post-date" style="margin:0 0 20px">${fmtDate(p.date)} &middot; ${p.minutes} min read</div>
-  <div class="hero${isLogo(p.image) ? ' logo' : ''}"><img src="${p.image}" alt="${esc(p.imageAlt || '')}" decoding="async"></div>
+  <div class="hero${isLogo(p.image) ? ' logo' : isWide(p.image) ? ' wide' : ''}"><img src="${p.image}" alt="${esc(p.imageAlt || '')}" decoding="async"></div>
   <div class="fire-bar"></div>
   <article class="prose">
 ${p.body}

@@ -6,7 +6,7 @@
 <title>Mind4Metal · Metal Christmas Picks</title>
 <meta name="description" content="Mind4Metal's heavy metal Christmas picks: metal Christmas albums, skull and guitar ornaments, black trees and gifts for headbangers.">
 <link rel="icon" type="image/png" href="optimized/Mind4Metal_Dragon-256.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://j.bellevillesystems.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://j.bellevillesystems.com; worker-src 'self' blob:; base-uri 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://j.bellevillesystems.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://j.bellevillesystems.com https://static.cloudflareinsights.com https://cloudflareinsights.com; worker-src 'self' blob:; base-uri 'self';">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&family=Barlow+Condensed:wght@300;400;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
@@ -30,8 +30,8 @@
 html{scroll-behavior:smooth;}
 body{font-family:'Barlow Condensed',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
 .bg-fixed{position:fixed;inset:0;z-index:0;background:var(--bg);}
-.bg-fixed::before{content:'';position:absolute;inset:0;background-image:url('optimized/Mind4Metal_Background.webp');background-size:85% auto;background-position:center center;background-repeat:no-repeat;opacity:0.035;filter:grayscale(30%);}
-.bg-fixed::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(255,85,0,0.05) 0%,transparent 60%);}
+.bg-fixed::before{content:'';position:absolute;inset:0;background-image:url('optimized/Mind4Metal_Background.webp');background-size:cover;background-position:top center;background-repeat:no-repeat;opacity:0.38;}
+.bg-fixed::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(255,85,0,0.08) 0%,transparent 60%),linear-gradient(to bottom,rgba(7,8,10,0.35),rgba(7,8,10,0.92) 70%,rgba(7,8,10,1));}
 .wrapper{position:relative;z-index:1;}
 nav{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:72px;background:linear-gradient(180deg,rgba(5,6,8,0.97) 0%,rgba(10,12,16,0.96) 100%);border-bottom:1px solid rgba(255,85,0,0.22);box-shadow:0 4px 20px rgba(0,0,0,0.8);position:-webkit-sticky;position:sticky;top:0;z-index:100;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
 .nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
@@ -92,7 +92,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
 <div class="wrapper">
 <nav>
   <a href="index.html" class="nav-logo">
-    <img src="optimized/Mind4Metal_Dragon-256.png" alt="Mind4Metal" width="44" height="44" decoding="async">
+    <img src="optimized/Mind4Metal_Dragon-256.webp" alt="Mind4Metal" width="40" height="40" decoding="async">
     <div class="nav-logo-text">Mind4Metal Radio</div>
   </a>
   <div class="nav-links">
@@ -195,10 +195,11 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
 </main>
 <footer>
   <div class="footer-left">
-    <img src="optimized/Mind4Metal_Dragon-256.png" alt="" class="footer-logo" width="28" height="28" loading="lazy" decoding="async">
+    <img src="optimized/Mind4Metal_Dragon-256.webp" alt="" class="footer-logo" width="28" height="28" loading="lazy" decoding="async">
     <span>&copy; 2026 Mind4Metal Radio &middot; Coeur d'Alene, Idaho</span>
   </div>
 </footer>
 </div>
+<script src="/m4m-nav.js" defer></script>
 </body>
 </html>

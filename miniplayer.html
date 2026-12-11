@@ -13,31 +13,44 @@ html,body{height:100%;overflow:hidden;background:#07080a;color:#dde1e8;font-fami
 /* ── NORMAL MODE (>=130px tall) ── */
 .player{
   display:flex;align-items:center;gap:14px;
-  padding:12px 16px;height:100vh;width:100%;
-  background:linear-gradient(135deg,#07080a 0%,#0d0f13 100%);
-  border:1px solid rgba(255,85,0,0.2);
+  padding:14px 16px;height:100vh;width:100%;
+  background:radial-gradient(ellipse 80% 70% at 20% 20%,rgba(255,85,0,0.14),transparent 65%),linear-gradient(135deg,#07080a 0%,#0f1218 100%);
+  border:1px solid rgba(255,85,0,0.28);
   user-select:none;
 }
-.art{width:80px;height:80px;border-radius:6px;overflow:hidden;flex-shrink:0;background:#1a1e26;border:1px solid rgba(255,85,0,.2);position:relative;}
+.art{width:84px;height:84px;border-radius:8px;overflow:hidden;flex-shrink:0;background:#0a0b0f;border:1px solid rgba(255,85,0,.3);position:relative;box-shadow:0 6px 20px rgba(0,0,0,.6);}
 .art img{width:100%;height:100%;object-fit:cover;display:none;}
-.art-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(135deg,#1a1e26,#222633);opacity:.5;}
+.art-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#0a0b0f;}
+.art-ph img{display:block;width:100%;height:100%;object-fit:cover;opacity:.92;}
 .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
-.song{font-family:'Oswald',sans-serif;font-size:18px;font-weight:700;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;text-shadow:0 1px 8px rgba(255,85,0,.15);}
-.band{font-size:13px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:#8a94a0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.ctrl{display:flex;align-items:center;gap:8px;margin-top:4px;}
+.song{font-family:'Oswald',sans-serif;font-size:18px;font-weight:700;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;text-shadow:0 1px 10px rgba(255,85,0,.2);}
+.band{font-size:13px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:#939eab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ctrl{display:flex;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap;}
 .play-btn{
-  width:32px;height:32px;border-radius:4px;border:1px solid #ff5500;background:transparent;
-  color:#ff8800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;
-  transition:all .2s;flex-shrink:0;
+  width:34px;height:34px;border-radius:6px;border:1px solid rgba(255,136,0,.7);background:linear-gradient(135deg,#ff5500,#ff8800);
+  color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .2s;flex-shrink:0;box-shadow:0 3px 12px rgba(255,85,0,.32);
 }
-.play-btn:hover,.play-btn.on{background:linear-gradient(135deg,#ff5500,#ff8800);color:#fff;box-shadow:0 0 16px rgba(255,85,0,.4);}
+.play-btn:hover,.play-btn.on{background:linear-gradient(135deg,#ff6a00,#ffaa00);color:#fff;box-shadow:0 0 18px rgba(255,85,0,.55);}
 .dots{display:flex;gap:2px;align-items:flex-end;height:16px;}
 .dots .d{width:3px;border-radius:1px;background:linear-gradient(to top,#ff5500,#ff8800);animation:wav 1s ease-in-out infinite;opacity:.2;}
 .dots.on .d{opacity:1;}
 @keyframes wav{0%,100%{height:3px;}50%{height:14px;}}
-.time{font-family:'Oswald';font-size:11px;color:rgba(221,225,232,.3);letter-spacing:.08em;}
-.expand-btn{width:24px;height:24px;border:none;background:none;color:#8a94a0;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;opacity:.5;transition:opacity .2s;flex-shrink:0;}
-.expand-btn:hover{opacity:1;color:#ff8800;}
+.time{font-family:'Oswald';font-size:12px;color:rgba(221,225,232,.5);letter-spacing:.08em;}
+.expand-btn{width:28px;height:28px;border:1px solid rgba(255,255,255,.1);border-radius:5px;background:rgba(0,0,0,.35);color:#939eab;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;}
+.expand-btn:hover{border-color:rgba(255,85,0,.5);color:#ff8800;}
+
+/* ── TALL POPUP MODE (>=260px tall) ── */
+@media(min-height:260px){
+  .player{flex-direction:column;justify-content:center;text-align:center;gap:14px;padding:24px 20px;}
+  .art{width:168px;height:168px;border-radius:10px;}
+  .info{flex:0 1 auto;width:100%;align-items:center;}
+  .song{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:22px;}
+  .band{font-size:15px;}
+  .ctrl{justify-content:center;margin-top:8px;}
+  .promo{margin-left:0;}
+  .expand-btn{position:fixed;top:12px;right:12px;}
+}
 
 .promo{margin-left:auto;font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#ff8800;text-decoration:none;white-space:nowrap;padding:3px 8px;border:1px solid rgba(255,85,0,.4);border-radius:4px;}
 .promo:hover{background:rgba(255,85,0,.12);color:#fff;}
@@ -71,7 +84,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
 <body>
 <div class="player" id="player">
   <div class="art">
-    <div class="art-ph" id="artPh">&#x1F3B8;</div>
+    <div class="art-ph" id="artPh"><img src="art/fallback-dragon.webp" alt="Mind4Metal Radio"></div>
     <img id="artImg" alt="">
   </div>
   <div class="info">
