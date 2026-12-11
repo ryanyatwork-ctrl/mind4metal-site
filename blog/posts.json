@@ -1,0 +1,78 @@
+{
+  "site": "https://www.mind4metal.com",
+  "categories": [
+    { "id": "band-spotlight", "label": "Band Spotlights", "blurb": "Deep dives on the bands that keep the rotation loud." },
+    { "id": "new-releases", "label": "New Releases", "blurb": "Fresh albums and singles we're adding to the stream." },
+    { "id": "station-news", "label": "Station News", "blurb": "What's new on Mind4Metal Radio." },
+    { "id": "our-music", "label": "Chrome Viper & Vagrant Halo", "blurb": "News from the Mind4Metal family of artists." },
+    { "id": "how-to-listen", "label": "How to Listen", "blurb": "Tips for getting the stream anywhere." }
+  ],
+  "posts": [
+    {
+      "slug": "helloween-keepers-of-power-metal",
+      "status": "draft",
+      "date": "2026-11-28",
+      "category": "band-spotlight",
+      "title": "Helloween: The Pumpkins Who Wrote the Power Metal Rulebook",
+      "excerpt": "From Hamburg in 1984 to a seven-piece reunion with three singers, Helloween is the most-played band on Mind4Metal for a reason.",
+      "image": "/art/library/helloween-keeper-of-the-seven-keys-part-ii-695ec009.webp",
+      "imageAlt": "Helloween, Keeper of the Seven Keys Part II album cover",
+      "tags": ["Helloween", "Power Metal", "Germany"]
+    },
+    {
+      "slug": "pretty-maids-future-world",
+      "status": "published",
+      "date": "2026-12-11",
+      "category": "band-spotlight",
+      "title": "Pretty Maids: Denmark's Melodic Metal Survivors",
+      "excerpt": "Over four decades of riffs and hooks from Horsens, Denmark, and the 1987 album that put them on the map.",
+      "image": "/art/library/pretty-maids-future-world-a25a93c6.webp",
+      "imageAlt": "Pretty Maids, Future World album cover",
+      "tags": ["Pretty Maids", "Melodic Metal", "Denmark"]
+    },
+    {
+      "slug": "slaughter-up-all-night",
+      "status": "draft",
+      "date": "2026-11-26",
+      "category": "band-spotlight",
+      "title": "Slaughter: Las Vegas Hard Rock That Stuck It to Ya",
+      "excerpt": "How two Vinnie Vincent Invasion alumni built a double-platinum debut, and why Slaughter still gets turned up loud here.",
+      "image": "/art/library/slaughter-stick-it-to-ya-fdea9c92.webp",
+      "imageAlt": "Slaughter, Stick It to Ya album cover",
+      "tags": ["Slaughter", "Hard Rock", "80s"]
+    },
+    {
+      "slug": "welcome-to-the-upgraded-mind4metal-radio",
+      "status": "published",
+      "date": "2026-11-13",
+      "category": "station-news",
+      "title": "Welcome to the Upgraded Mind4Metal Radio",
+      "excerpt": "24/7 at 192 kbps with hard rock, classic 80s metal, power metal and modern shredders, plus favorites and a pop-out Mini Player.",
+      "image": "/optimized/Mind4Metal_Banner-og.jpg",
+      "imageAlt": "Mind4Metal Radio banner",
+      "tags": ["Station Update"]
+    },
+    {
+      "slug": "shape-the-rotation-send-us-your-requests",
+      "status": "published",
+      "date": "2026-11-13",
+      "category": "station-news",
+      "title": "Shape the Rotation: Send Us Your Requests",
+      "excerpt": "NWOBHM deep cuts, Japanese power metal anthems or a local band tearing up the Pacific Northwest. Tell us what you're cranking.",
+      "image": "/optimized/Mind4Metal_Dragon-256.webp",
+      "imageAlt": "Mind4Metal dragon logo",
+      "tags": ["Listener Driven"]
+    },
+    {
+      "slug": "listen-anywhere-desktop-mobile-direct-stream",
+      "status": "published",
+      "date": "2026-11-13",
+      "category": "how-to-listen",
+      "title": "Listen Anywhere: Desktop, Mobile & Direct Stream",
+      "excerpt": "The Mini Player, installing Mind4Metal on your phone's home screen, and the direct stream link for VLC, foobar2000 or Winamp.",
+      "image": "/optimized/Mind4Metal_Dragon-256.webp",
+      "imageAlt": "Mind4Metal dragon logo",
+      "tags": ["Tips"]
+    }
+  ]
+}
