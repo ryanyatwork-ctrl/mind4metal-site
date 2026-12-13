@@ -4,3 +4,7 @@ _bridge/
 node_modules/
 package.json
 package-lock.json
+
+# Python bytecode cache
+__pycache__/
+*.py[cod]
