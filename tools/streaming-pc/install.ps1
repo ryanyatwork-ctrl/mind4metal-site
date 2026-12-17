@@ -1,5 +1,6 @@
 # Sets up the Mind4Metal listener log on the Streaming PC. Run in PowerShell opened as Administrator.
 # Safe to run again: it updates the files and replaces the scheduled task.
+param([string]$Ref = 'main')
 $ErrorActionPreference = 'Stop'
 function Stop-Setup($msg) { Write-Host "STOPPED: $msg" -ForegroundColor Red; exit 1 }
 
@@ -31,12 +32,12 @@ if (-not $xml -and (Test-Path 'D:\Projects\Mind4Metal Radio')) {
 if (-not $xml) { Stop-Setup 'Could not find icecast.xml. Is Icecast running on this PC?' }
 Write-Host "Icecast settings: $xml"
 
-$raw = 'https://raw.githubusercontent.com/ryanyatwork-ctrl/mind4metal-site/main/tools/streaming-pc'
-foreach ($f in 'listener-log.mjs', 'package.json') { Invoke-WebRequest "$raw/$f" -OutFile (Join-Path $dir $f) -UseBasicParsing }
+$raw = "https://raw.githubusercontent.com/ryanyatwork-ctrl/mind4metal-site/$Ref/tools/streaming-pc"
+Invoke-WebRequest "$raw/listener-log.mjs" -OutFile (Join-Path $dir 'listener-log.mjs') -UseBasicParsing
 @{ icecastXml = $xml; upload = 'https://mind4metal.com/api/listeners/pc' } | ConvertTo-Json | Set-Content (Join-Path $dir 'config.json') -Encoding ASCII
 
 Write-Host 'Installing the location reader...'
-& npm install --omit=dev --no-audit --no-fund --loglevel=error
+& npm install maxmind@5 --no-audit --no-fund --loglevel=error
 if ($LASTEXITCODE -ne 0) { Stop-Setup 'npm install failed (see above).' }
 
 Write-Host 'First run (downloads the free location database once, about a minute)...'
