@@ -65,9 +65,26 @@ Write-Host 'First run (downloads the free location database once, about a minute
 & $node (Join-Path $dir 'listener-log.mjs') --upload
 if ($LASTEXITCODE -ne 0) { Stop-Setup 'The first run failed (see the line above).' }
 
-$tr = "`"$node`" `"$dir\listener-log.mjs`""
-& schtasks.exe /Create /TN 'Mind4Metal Listener Log' /SC MINUTE /MO 2 /RU SYSTEM /RL HIGHEST /TR $tr /F | Out-Null
-if ($LASTEXITCODE -ne 0) { Stop-Setup 'Could not create the scheduled task.' }
+# Register the task with the ScheduledTasks cmdlets (passing quoted paths to schtasks.exe breaks in Windows PowerShell).
+$action    = New-ScheduledTaskAction -Execute $node -Argument "`"$dir\listener-log.mjs`"" -WorkingDirectory $dir
+$trigger   = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 2)
+$principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+$settings  = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName 'Mind4Metal Listener Log' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+
+# Run it once now as SYSTEM and show the result, so a problem shows up here instead of hours later.
+$started = Get-Date
+Start-ScheduledTask -TaskName 'Mind4Metal Listener Log'
+for ($i = 0; $i -lt 18; $i++) {
+  Start-Sleep -Seconds 5
+  $info = Get-ScheduledTaskInfo -TaskName 'Mind4Metal Listener Log'
+  $state = (Get-ScheduledTask -TaskName 'Mind4Metal Listener Log').State
+  if ($state -ne 'Running' -and $info.LastRunTime -ge $started.AddSeconds(-2)) { break }
+}
+Write-Host "Scheduled task: last run $($info.LastRunTime), result $($info.LastTaskResult) (0 means OK), next run $($info.NextRunTime)"
+$logFile = Join-Path $dir 'data\run.log'
+if (Test-Path $logFile) { Write-Host 'Last log line:'; Get-Content $logFile -Tail 1 }
+if ($info.LastTaskResult -ne 0) { Stop-Setup 'The scheduled run did not finish cleanly (see above).' }
 
 $fwd = Select-String -Path $xml -Pattern '<x-forwarded-for>' -Quiet
 Write-Host ''
