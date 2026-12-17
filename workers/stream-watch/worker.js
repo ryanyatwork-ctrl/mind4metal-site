@@ -99,18 +99,6 @@ async function saveState(env, s) {
   ).run();
 }
 
-// One row per check: how many people Icecast says are connected to /stream.mp3 right now,
-// from any app or player (not only the website). Kept for the monthly sponsor listener report.
-async function recordListeners(env, ts, listeners) {
-  if (listeners == null) return;
-  try {
-    await env.DB.batch([
-      env.DB.prepare('INSERT OR REPLACE INTO listener_counts (ts, listeners) VALUES (?, ?)').bind(Math.floor(ts / 1000), listeners),
-      env.DB.prepare('DELETE FROM listener_counts WHERE ts < ?').bind(Math.floor(ts / 1000) - 400 * 86400),
-    ]);
-  } catch {}
-}
-
 async function logEvent(env, kind, detail) {
   try {
     await env.DB.prepare('INSERT INTO events (ts, kind, detail) VALUES (?, ?, ?)').bind(Date.now(), kind, detail).run();
@@ -156,7 +144,6 @@ async function run(env) {
   const now = Date.now();
   const s = await loadState(env);
   const result = await checkStream();
-  if (result.ok) await recordListeners(env, now, result.listeners);
 
   let chatId = env.TELEGRAM_CHAT_ID || s.chat_id || null;
   let justLinked = false;

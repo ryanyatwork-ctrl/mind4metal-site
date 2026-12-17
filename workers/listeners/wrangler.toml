@@ -15,7 +15,7 @@ routes = [
 # The radio stream is no longer routed through this Worker (it hit the free-plan CPU limit).
 # Stream listeners are pulled from Cloudflare analytics by the cron instead.
 [vars]
-USE_GRAPHQL = "1"
+USE_GRAPHQL = "0"
 
 [triggers]
 crons = ["*/10 * * * *"]

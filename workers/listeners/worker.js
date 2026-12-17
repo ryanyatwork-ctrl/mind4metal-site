@@ -7,7 +7,12 @@
 //   GET  mind4metal.com/admin/listeners/api/log?days=30
 //   (radio.mind4metal.com is NOT routed here any more — proxying the audio blew the free-plan CPU limit;
 //    stream listeners come from Cloudflare analytics instead, see USE_GRAPHQL in wrangler.toml)
+//   POST mind4metal.com/api/listeners/pc/claim    one-time: the Streaming PC registers its upload key
+//   POST mind4metal.com/api/listeners/pc/upload   the Streaming PC sends its Icecast listener log (hourly)
 //   cron every 10 min: tidies old rows (Cloudflare analytics pull only if USE_GRAPHQL=1)
+//
+// Stream listeners (every app and player, not only the website) are counted on the Streaming PC by
+// tools/streaming-pc/listener-log.mjs, which reads Icecast locally and uploads once an hour.
 //
 // Privacy: raw IPs are never stored. Each IP is salted + hashed so the same
 // listener can be grouped and Ryan's own connections can be marked "You".
@@ -36,6 +41,8 @@ export default {
 
     try {
       if (path === '/api/listeners/ping') return await handlePing(request, env);
+      if (path === '/api/listeners/pc/claim') return await handlePcClaim(request, env);
+      if (path === '/api/listeners/pc/upload') return await handlePcUpload(request, env);
 
       if (path === '/admin/listeners' || path.startsWith('/admin/listeners/')) {
         if (!ADMIN_HOSTS.has(url.hostname)) return text('Not found', 404);
@@ -274,6 +281,85 @@ async function handlePing(request, env) {
   }
   await db.batch(stmts);
   return json({ ok: true }, 200, cors);
+}
+
+// ─────────────────────── Streaming PC uploads ───────────────────────
+// The Streaming PC makes its own random key on first run and registers it here once, while
+// meta.pc_claim_until is in the future. Only the key's SHA-256 is stored.
+
+async function sha256Hex(str) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function readJson(request, max = 512 * 1024) {
+  const t = await request.text();
+  if (t.length > max) throw new Error('too large');
+  return JSON.parse(t);
+}
+
+async function handlePcClaim(request, env) {
+  if (request.method !== 'POST') return text('Method not allowed', 405);
+  let body = {};
+  try { body = await readJson(request, 4096); } catch { return json({ ok: false }, 400); }
+  const token = String(body.token || '');
+  if (!/^[A-Za-z0-9_-]{40,128}$/.test(token)) return json({ ok: false, error: 'bad key' }, 400);
+  const hash = await sha256Hex(token);
+  const have = await getMeta(env, 'pc_token_hash');
+  if (have) return have === hash ? json({ ok: true, already: true }) : json({ ok: false, error: 'already registered' }, 409);
+  const until = Number(await getMeta(env, 'pc_claim_until') || 0);
+  if (!(until > nowS())) return json({ ok: false, error: 'registration closed' }, 403);
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO meta (k, v) VALUES ('pc_token_hash', ?)").bind(hash),
+    env.DB.prepare("DELETE FROM meta WHERE k = 'pc_claim_until'"),
+  ]);
+  return json({ ok: true });
+}
+
+const PC_STR = (v, n) => String(v ?? '').slice(0, n);
+async function handlePcUpload(request, env) {
+  if (request.method !== 'POST') return text('Method not allowed', 405);
+  const auth = request.headers.get('Authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  const have = await getMeta(env, 'pc_token_hash');
+  if (!token || !have || (await sha256Hex(token)) !== have) return text('Forbidden', 403);
+
+  let body = {};
+  try { body = await readJson(request); } catch { return json({ ok: false }, 400); }
+  const rows = Array.isArray(body.rows) ? body.rows.slice(0, 3000) : [];
+  const db = env.DB;
+  const stmts = [];
+  const hashes = new Map();
+  const seenCities = new Set();
+  for (const r of rows) {
+    const bucket = Math.floor(Number(r.bucket));
+    if (!(bucket > 1700000000) || bucket % 900) continue;
+    const ip = PC_STR(r.ip, 64);
+    let ipHash = hashes.get(ip);
+    if (ipHash === undefined) { ipHash = ip ? await hashIp(env, ip) : ''; hashes.set(ip, ipHash); }
+    const country = PC_STR(r.country, 8), region = PC_STR(r.region, 80), city = PC_STR(r.city, 80);
+    const lat = Number.isFinite(r.lat) ? r.lat : null, lon = Number.isFinite(r.lon) ? r.lon : null;
+    const ua = PC_STR(r.ua, 200);
+    stmts.push(db.prepare(
+      `INSERT INTO log (source, bucket, ip_hash, country, region, city, lat, lon, connections, seconds, device, ua)
+       VALUES ('stream', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(source, bucket, ip_hash, country, region, city) DO UPDATE SET
+         connections = excluded.connections, seconds = excluded.seconds,
+         lat = COALESCE(excluded.lat, log.lat), lon = COALESCE(excluded.lon, log.lon),
+         device = excluded.device, ua = excluded.ua
+       WHERE log.connections != excluded.connections OR log.seconds != excluded.seconds`
+    ).bind(bucket, ipHash, country, region, city, lat, lon,
+      Math.max(0, Math.floor(Number(r.connections) || 0)), Math.max(0, Math.floor(Number(r.seconds) || 0)),
+      deviceFromUA(ua), ua));
+    const ck = cityKey(country, region, city);
+    if (city && lat != null && lon != null && !seenCities.has(ck)) {
+      seenCities.add(ck);
+      stmts.push(db.prepare('INSERT OR IGNORE INTO cities (k, lat, lon, tried) VALUES (?, ?, ?, 1)').bind(ck, lat, lon));
+    }
+  }
+  for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
+  await setMeta(env, 'pc_last', { at: nowS(), rows: rows.length, listeners: Number(body.listeners) || 0, geo: !!body.geo });
+  return json({ ok: true, stored: rows.length });
 }
 
 // Where a connection came from: the network that owns the address (ISP, mobile carrier or data center),
