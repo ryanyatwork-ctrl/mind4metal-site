@@ -17,19 +17,40 @@ if (-not $node) { Stop-Setup 'Node.js is not installed on this PC.' }
 $ver = [int]((& $node -v).TrimStart('v').Split('.')[0])
 if ($ver -lt 18) { Stop-Setup "Node.js $ver is too old; version 18 or newer is needed." }
 
-# Find icecast.xml: next to the running Icecast first, then the usual install folders.
-$xml = $null
-$proc = Get-Process -Name icecast* -ErrorAction SilentlyContinue | Where-Object { $_.Path } | Select-Object -First 1
-if ($proc) { $c = Join-Path (Split-Path $proc.Path) 'icecast.xml'; if (Test-Path $c) { $xml = $c } }
+# Find the icecast.xml that the running Icecast actually uses: try every copy on this PC and keep the
+# one whose admin login Icecast accepts. Passwords are only read and tested here, never printed.
+$cands = New-Object System.Collections.Generic.List[string]
+$procs = Get-CimInstance Win32_Process -Filter "Name LIKE 'icecast%'" -ErrorAction SilentlyContinue
+foreach ($p in $procs) {
+  if ($p.CommandLine -match '-c\s+"?([^"]+?\.xml)"?(\s|$)') {
+    $cfgPath = $Matches[1]
+    if (-not [IO.Path]::IsPathRooted($cfgPath) -and $p.ExecutablePath) { $cfgPath = Join-Path (Split-Path $p.ExecutablePath) $cfgPath }
+    $cands.Add($cfgPath)
+  }
+  if ($p.ExecutablePath) { $cands.Add((Join-Path (Split-Path $p.ExecutablePath) 'icecast.xml')) }
+}
+foreach ($c in @("$env:ProgramFiles\Icecast\icecast.xml", "${env:ProgramFiles(x86)}\Icecast\icecast.xml",
+                 "${env:ProgramFiles(x86)}\Icecast2 Win32\icecast.xml", "$env:ProgramFiles\Icecast2 Win32\icecast.xml")) { $cands.Add($c) }
+foreach ($root in 'D:\Projects\Mind4Metal Radio', "$env:ProgramFiles\Icecast", "${env:ProgramFiles(x86)}\Icecast") {
+  if (Test-Path $root) { Get-ChildItem $root -Recurse -Depth 4 -Filter *.xml -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'icecast' } | ForEach-Object { $cands.Add($_.FullName) } }
+}
+$xml = $null; $tried = @()
+foreach ($c in ($cands | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique)) {
+  $tried += $c
+  try {
+    [xml]$x = Get-Content -Raw $c
+    $user = "$($x.icecast.authentication.'admin-user')".Trim(); if (-not $user) { $user = 'admin' }
+    $pass = "$($x.icecast.authentication.'admin-password')".Trim()
+    $port = @($x.icecast.'listen-socket')[0].port; if (-not $port) { $port = 8000 }
+    $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("${user}:${pass}"))
+    $r = Invoke-WebRequest "http://127.0.0.1:$port/admin/stats" -Headers @{ Authorization = "Basic $auth" } -UseBasicParsing -TimeoutSec 10
+    if ($r.StatusCode -eq 200) { $xml = $c; break }
+  } catch { }
+}
 if (-not $xml) {
-  $cands = @("$env:ProgramFiles\Icecast\icecast.xml", "${env:ProgramFiles(x86)}\Icecast\icecast.xml",
-             "${env:ProgramFiles(x86)}\Icecast2 Win32\icecast.xml", "$env:ProgramFiles\Icecast2 Win32\icecast.xml")
-  $xml = $cands | Where-Object { Test-Path $_ } | Select-Object -First 1
+  Write-Host 'Icecast settings files found:'; $tried | ForEach-Object { Write-Host "  $_" }
+  Stop-Setup "Icecast didn't accept the admin login from any of these files."
 }
-if (-not $xml -and (Test-Path 'D:\Projects\Mind4Metal Radio')) {
-  $xml = (Get-ChildItem 'D:\Projects\Mind4Metal Radio' -Recurse -Depth 4 -Filter icecast.xml -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
-}
-if (-not $xml) { Stop-Setup 'Could not find icecast.xml. Is Icecast running on this PC?' }
 Write-Host "Icecast settings: $xml"
 
 $raw = "https://raw.githubusercontent.com/ryanyatwork-ctrl/mind4metal-site/$Ref/tools/streaming-pc"
