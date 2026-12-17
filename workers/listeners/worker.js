@@ -433,7 +433,7 @@ async function handleLog(request, env, url) {
 // ─────────────────────── stream analytics → log ───────────────────────
 
 const DIM_SETS = [
-  { name: 'ip+city', dims: ['datetimeFifteenMinutes', 'clientIP', 'clientCountryName', 'clientRegionName', 'clientCity'] },
+  { name: 'ip+city', dims: ['datetimeFifteenMinutes', 'clientIP', 'clientCountryName', 'clientCity'] },
   { name: 'ip+country', dims: ['datetimeFifteenMinutes', 'clientIP', 'clientCountryName'] },
   { name: 'country', dims: ['datetimeFifteenMinutes', 'clientCountryName'] },
 ];
