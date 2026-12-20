@@ -9,6 +9,17 @@
   ],
   "posts": [
     {
+      "slug": "mind4metal-graphic-novel-episodes-1-8",
+      "status": "draft",
+      "date": "2026-12-20",
+      "category": "station-news",
+      "title": "Mind4Metal: The Graphic Novel Is Here",
+      "excerpt": "All eight episodes of Riff's story in one book: a blue dragon, a guitar, and a city where music is against the law.",
+      "image": "/images/blog/graphic-novel-riff.webp",
+      "imageAlt": "Riff, the blue dragon guardian of Mind4Metal, playing a glowing guitar under a stormy sky",
+      "tags": ["Graphic Novel", "Riff", "Mind4Metal Comic"]
+    },
+    {
       "slug": "helloween-keepers-of-power-metal",
       "status": "draft",
       "date": "2026-11-28",
