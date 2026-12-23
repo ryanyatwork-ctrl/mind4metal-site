@@ -18,19 +18,19 @@
 <meta property="og:title" content="Mind4Metal Radio">
 <meta property="og:description" content="24/7 heavy metal, power metal, and hard rock from the 80s to now.">
 <meta property="og:url" content="https://mind4metal.com/">
-<meta property="og:image" content="https://www.mind4metal.com/optimized/Mind4Metal_Banner-og.jpg?v=2">
+<meta property="og:image" content="https://mind4metal.com/optimized/Mind4Metal_Banner-og.jpg?v=2">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Mind4Metal Radio">
 <meta name="twitter:description" content="24/7 heavy metal, power metal, and hard rock from the 80s to now.">
-<meta name="twitter:image" content="https://www.mind4metal.com/optimized/Mind4Metal_Banner-og.jpg?v=2">
+<meta name="twitter:image" content="https://mind4metal.com/optimized/Mind4Metal_Banner-og.jpg?v=2">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "WebPage",
-      "@id": "https://www.mind4metal.com/#webpage",
-      "url": "https://www.mind4metal.com/",
+      "@id": "https://mind4metal.com/#webpage",
+      "url": "https://mind4metal.com/",
       "name": "Mind4Metal Radio",
       "description": "Mind4Metal Radio — 24/7 Heavy Metal, Power Metal, and Hard Rock from the 80s to now.",
       "inLanguage": "en-US",
@@ -41,7 +41,7 @@
     },
     {
       "@type": "FAQPage",
-      "@id": "https://www.mind4metal.com/#faq",
+      "@id": "https://mind4metal.com/#faq",
       "mainEntity": [
         {
           "@type": "Question",
@@ -637,8 +637,8 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
   "@context": "https://schema.org",
   "@type": "RadioStation",
   "name": "Mind4Metal Radio",
-  "url": "https://www.mind4metal.com/",
-  "image": "https://www.mind4metal.com/optimized/Mind4Metal_Banner-og.jpg",
+  "url": "https://mind4metal.com/",
+  "image": "https://mind4metal.com/optimized/Mind4Metal_Banner-og.jpg",
   "description": "24/7 heavy metal, power metal, and hard rock from the 80s to now.",
   "areaServed": "Worldwide",
   "sameAs": [
@@ -1449,7 +1449,7 @@ async function shareCurrentTrack() {
   const title = titleEl.textContent && titleEl.textContent !== '\u2014' ? titleEl.textContent : 'Mind4Metal Radio';
   const artist = artistEl.textContent && artistEl.textContent !== '\u2014' ? artistEl.textContent : 'Live Broadcast';
   const text = `Listening to ${artist} - ${title} on Mind4Metal Radio`;
-  const url = 'https://www.mind4metal.com/';
+  const url = 'https://mind4metal.com/';
   try {
     if (navigator.share) {
       await navigator.share({ title: 'Mind4Metal Radio', text, url });
