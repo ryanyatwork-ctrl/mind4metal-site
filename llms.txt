@@ -3,7 +3,7 @@
 > Mind4Metal Radio is an independent internet radio station from Coeur d'Alene, Idaho, streaming hard rock, heavy metal and power metal from the 80s to now, 24/7, worldwide. Listen live at https://www.mind4metal.com.
 
 ## What listeners can do
-- Listen live in the browser (192 kbps MP3 stream), or pop out a mini player
+- Listen live in the browser (128 kbps MP3 stream via Live365), or pop out a mini player
 - See what's playing now and the recently played tracks
 - Request a song and send a shout-out to the station
 - Join the community: station updates and a guestbook

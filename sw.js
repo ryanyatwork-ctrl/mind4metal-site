@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mind4metal-v14';
+const CACHE_NAME = 'mind4metal-v15';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -28,7 +28,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
   // Never cache the audio stream or metadata endpoints
-  if (url.hostname === 'radio.mind4metal.com') return;
+  if (url.hostname === 'radio.mind4metal.com' || url.hostname.endsWith('live365.com')) return;
 
   // Never cache the dynamic API (art resolver / recent tracks) — always live.
   if (url.pathname.startsWith('/api/')) return;

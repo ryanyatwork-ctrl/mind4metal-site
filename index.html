@@ -56,7 +56,7 @@
           "name": "How can I listen to Mind4Metal Radio live?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Click Listen Live on mind4metal.com to stream the 192 kbps MP3 broadcast directly in your desktop or mobile browser, or launch the pop-out Mini Player to keep listening while browsing."
+            "text": "Click Listen Live on mind4metal.com to stream the 128 kbps MP3 broadcast directly in your desktop or mobile browser, or launch the pop-out Mini Player to keep listening while browsing."
           }
         },
         {
@@ -101,6 +101,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Warm up the stream/metadata host (hit on every poll + on play) and the art CDNs -->
 <link rel="preconnect" href="https://radio.mind4metal.com" crossorigin>
+<link rel="preconnect" href="https://streaming.live365.com">
 <link rel="dns-prefetch" href="https://radio.mind4metal.com">
 <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
 <link rel="dns-prefetch" href="https://lastfm.freetls.fastly.net">
@@ -328,7 +329,7 @@ footer{background:rgba(0,0,0,.72);border-top:1px solid rgba(255,85,0,.16);paddin
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-EVLV2T57J8"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-EVLV2T57J8");</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://j.bellevillesystems.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; media-src 'self' https://radio.mind4metal.com; connect-src 'self' https://radio.mind4metal.com https://ws.audioscrobbler.com https://itunes.apple.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://j.bellevillesystems.com https://static.cloudflareinsights.com https://cloudflareinsights.com; worker-src 'self' blob:; base-uri 'self'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://j.bellevillesystems.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; media-src 'self' https:; connect-src 'self' https://radio.mind4metal.com https://ws.audioscrobbler.com https://itunes.apple.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://j.bellevillesystems.com https://static.cloudflareinsights.com https://cloudflareinsights.com; worker-src 'self' blob:; base-uri 'self'; form-action 'self';">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>
@@ -439,7 +440,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
       </div>
       <div class="stream-meta-row">
         <div class="stream-status warn" id="streamStatus" role="status">Loading station status</div>
-        <div class="stream-meta">192 kbps MP3 &middot; Hard Rock / Heavy Metal &middot; 24/7</div>
+        <div class="stream-meta">128 kbps MP3 &middot; Hard Rock / Heavy Metal &middot; 24/7 &middot; <a href="https://live365.com" target="_blank" rel="noopener" style="color:inherit;">Powered by Live365</a></div>
       </div>
     </div>
     <aside class="station-rail" aria-label="Station actions">
@@ -451,7 +452,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
         </div>
         <div class="rail-stat">
           <span>Stream</span>
-          <strong>192</strong>
+          <strong>128</strong>
         </div>
         <div class="rail-label">kbps MP3 &middot; worldwide</div>
       </div>
@@ -560,7 +561,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
     </div>
     <div class="stream-bar">
       <div class="stream-bar-copy">
-        <div class="stream-bar-title">Listen Anywhere &middot; 192 kbps MP3</div>
+        <div class="stream-bar-title">Listen Anywhere &middot; 128 kbps MP3</div>
         <div class="stream-bar-sub">Play in VLC, Winamp, car audio, or install Mind4Metal as an app on your device.</div>
       </div>
       <div class="stream-bar-actions">
@@ -582,7 +583,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
         </details>
         <details class="faq-item">
           <summary>How can I listen to Mind4Metal Radio live?</summary>
-          <p>Click Listen Live on mind4metal.com to stream the 192 kbps MP3 broadcast directly in your desktop or mobile browser, or launch the pop-out Mini Player to keep listening while browsing. You can also copy the stream URL into VLC, Winamp, or your car audio, or install Mind4Metal as an app on your device.</p>
+          <p>Click Listen Live on mind4metal.com to stream the 128 kbps MP3 broadcast directly in your desktop or mobile browser, or launch the pop-out Mini Player to keep listening while browsing. You can also copy the stream URL into VLC, Winamp, or your car audio, or install Mind4Metal as an app on your device.</p>
         </details>
         <details class="faq-item">
           <summary>What music genres and rotation blocks does Mind4Metal Radio play?</summary>
@@ -651,7 +652,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
 
 <script>
 // ── Constants ─────────────────────────────────────────────────────────────────
-const STREAM_URL    = 'https://radio.mind4metal.com/stream.mp3';
+const STREAM_URL    = 'https://streaming.live365.com/a78293'; // Live365 (licensed). Now-playing still reads Icecast status.
 const STATUS_URL    = 'https://radio.mind4metal.com/status-json.xsl';
 const ART_API_URL   = '/api/art/resolve';   // Cloudflare Worker (iTunes-backed)
 const RECENT_API_URL = '/api/recent';
