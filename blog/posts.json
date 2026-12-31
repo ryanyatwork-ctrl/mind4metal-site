@@ -9,6 +9,17 @@
   ],
   "posts": [
     {
+      "slug": "new-metal-releases-spinning-now",
+      "status": "published",
+      "date": "2026-12-31",
+      "category": "new-releases",
+      "title": "New Metal Releases Spinning Now on Mind4Metal",
+      "excerpt": "Accept, Armored Saint, Lovebites, Axel Rudi Pell, Visions of Atlantis, Megadeth & Helloween — the freshest heavy metal and hard rock in rotation.",
+      "image": "/art/library/accept-teutonic-titans-1976-2026-2aded46b.webp",
+      "imageAlt": "Accept — Teutonic Titans 1976-2026 album cover",
+      "tags": ["New Releases", "Heavy Metal", "Power Metal", "Vinyl"]
+    },
+    {
       "slug": "mind4metal-graphic-novel-episodes-1-8",
       "status": "published",
       "date": "2026-12-20",

@@ -76,9 +76,15 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:0 24px
 .cta-ghost{display:inline-flex;align-items:center;justify-content:center;padding:10px 13px;border:1px solid var(--border2);border-radius:5px;background:rgba(255,255,255,0.03);color:var(--silver);font-family:'Oswald',sans-serif;font-size:13px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;text-decoration:none;transition:all .18s;white-space:nowrap;}
 .cta-ghost:hover{color:var(--fire2);border-color:rgba(255,85,0,0.45);background:rgba(255,85,0,0.09);}
 .empty{grid-column:1/-1;text-align:center;padding:42px 16px;color:var(--text-muted);font-size:17px;border:1px dashed var(--border2);border-radius:8px;}
-.bottom-note{margin-top:34px;padding:22px;background:var(--bg2);border:1px solid var(--border2);border-radius:9px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;}
-.bottom-note p{font-size:15px;color:var(--text-dim);line-height:1.5;max-width:660px;}
+.bottom-note{margin-top:34px;padding:24px;background:linear-gradient(135deg,rgba(255,85,0,0.1),rgba(13,15,20,0.95) 55%);border:1px solid rgba(255,85,0,0.34);border-radius:10px;scroll-margin-top:92px;}
+.bottom-note h2{font-family:'Oswald',sans-serif;font-size:23px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;margin-bottom:6px;}
+.bottom-note p{font-size:15px;color:var(--text-dim);line-height:1.5;margin-bottom:14px;}
 .bottom-note strong{color:#fff;}
+.nl-row{display:flex;gap:10px;flex-wrap:wrap;}
+.nl-row input{flex:1;min-width:185px;padding:11px 14px;background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:5px;color:var(--text);font-family:'Barlow Condensed',sans-serif;font-size:16px;outline:none;}
+.nl-row input:focus{border-color:rgba(255,85,0,0.55);}
+.nl-row button{padding:11px 22px;background:linear-gradient(135deg,var(--fire),var(--fire2));border:none;border-radius:5px;color:#fff;font-family:'Oswald',sans-serif;font-size:15px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;}
+.nl-msg{margin-top:10px;font-size:14px;font-weight:600;color:var(--fire2);min-height:18px;}
 footer{background:rgba(0,0,0,.72);border-top:1px solid rgba(255,85,0,.16);padding:20px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
 .footer-left{display:flex;align-items:center;gap:9px;font-size:11px;letter-spacing:.07em;color:var(--text-muted);text-transform:uppercase;}
 .footer-logo{height:28px;width:28px;border-radius:50%;opacity:.95;filter:drop-shadow(0 0 6px rgba(255,136,0,.45));}
@@ -109,6 +115,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
   <div class="nav-links">
     <a href="index.html">&larr; <span>Listen </span>Live</a>
     <a href="releases.html" class="active">Releases</a>
+    <a href="gear.html">Gear</a>
     <a href="community.html">Community</a>
     <a href="blog.html">Blog</a>
     <a href="shop.html">Shop</a>
@@ -131,9 +138,16 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
   <div class="rel-grid" id="relGrid">
     <div class="empty">Loading new releases&hellip;</div>
   </div>
-  <div class="bottom-note">
-    <p><strong>Got a new metal album we should add to rotation?</strong> Drop the band and track into our song request form — listener picks shape the Mind4Metal stream every week.</p>
-    <a class="cta" style="flex:0 0 auto;" href="index.html?request=">Request a Track &rarr;</a>
+  <div class="bottom-note" id="newsletter">
+    <h2>Get Friday New Releases in Your Inbox</h2>
+    <p>Join the Mind4Metal mailing list for fresh metal &amp; hard rock drops, <a href="gear.html" style="color:var(--fire2)">gear picks</a>, and station news — or <a href="sponsors.html" style="color:var(--fire2)">pitch a release</a> if you represent a band or label.</p>
+    <form class="nl-row" id="relSignupForm">
+      <input type="text" name="name" placeholder="Your name" required autocomplete="name">
+      <input type="email" name="email" placeholder="your@email.com" required autocomplete="email">
+      <input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off">
+      <button type="submit">Join the List</button>
+    </form>
+    <div class="nl-msg" id="relSignupMsg" aria-live="polite"></div>
   </div>
 </main>
 
@@ -144,8 +158,9 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
   </div>
   <div class="footer-links">
     <a href="index.html">Listen Live</a>
+    <a href="gear.html">Gear Picks</a>
     <a href="shop.html">Merch Shop</a>
-    <a href="support.html">Support</a>
+    <a href="sponsors.html">Labels &amp; Sponsors</a>
   </div>
 </footer>
 </div>
@@ -257,6 +272,25 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
     console.warn('[M4M] releases load error:', err);
   }
 })();
+document.getElementById('relSignupForm')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  if (fd.get('website')) return;
+  const msg = document.getElementById('relSignupMsg');
+  msg.textContent = 'Joining...';
+  try {
+    const res = await fetch('/api/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: fd.get('name'), email: fd.get('email'), website: '' })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    e.target.reset();
+    msg.textContent = 'You\u2019re on the Friday New Releases list! Horns up.';
+  } catch {
+    msg.textContent = 'Couldn\u2019t submit right now \u2014 try again or sign up on the Community page.';
+  }
+});
 </script>
 <script src="/m4m-nav.js" defer></script>
 </body>

@@ -85,9 +85,11 @@
       { href: '/index.html', label: 'Listen Live', cls: 'cta-live' },
       { href: '/index.html#schedule', label: 'Schedule & Blocks' },
       { href: '/releases.html', label: 'New Releases', match: '/releases' },
+      { href: '/gear.html', label: 'Metal Gear Picks', match: '/gear' },
       { href: '/community.html', label: 'Community & Guestbook', match: '/community' },
       { href: '/blog.html', label: 'Blog', match: '/blog' },
       { href: '/shop.html', label: 'Merch Shop', match: '/shop' },
+      { href: '/sponsors.html', label: 'Labels & Sponsors', match: '/sponsors' },
       { href: '/support.html', label: 'Support the Station', match: '/support' },
       { href: '/miniplayer.html', label: 'Pop-Out Mini Player', target: 'mind4metal_mini' }
     ];
