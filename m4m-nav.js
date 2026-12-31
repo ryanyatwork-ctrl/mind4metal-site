@@ -84,6 +84,7 @@
     var items = [
       { href: '/index.html', label: 'Listen Live', cls: 'cta-live' },
       { href: '/index.html#schedule', label: 'Schedule & Blocks' },
+      { href: '/releases.html', label: 'New Releases', match: '/releases' },
       { href: '/community.html', label: 'Community & Guestbook', match: '/community' },
       { href: '/blog.html', label: 'Blog', match: '/blog' },
       { href: '/shop.html', label: 'Merch Shop', match: '/shop' },

@@ -93,6 +93,7 @@ ${noindex ? '<div class="draft-banner">Draft preview: not published yet</div>\n'
   </a>
   <div class="nav-links">
     <a href="/index.html">&larr; <span>Listen </span>Live</a>
+    <a href="/releases.html">Releases</a>
     <a href="/community.html">Community</a>
     <a href="/blog.html" class="active">Blog</a>
     <a href="/shop.html">Shop</a>

@@ -184,6 +184,11 @@
     }
 
     var links = el('div', 'band-links');
+    if (d.name) {
+      var amz = link('https://www.amazon.com/s?k=' + encodeURIComponent(d.name + ' vinyl cd') + '&i=popular&tag=mind4metal-20', 'Vinyl & CDs on Amazon (ad)');
+      amz.rel = 'sponsored noopener noreferrer';
+      links.appendChild(amz);
+    }
     if (d.site) links.appendChild(link(d.site, 'Official site'));
     if (d.mbUrl) links.appendChild(link(d.mbUrl, 'Full discography on MusicBrainz'));
     if (links.childNodes.length) body.appendChild(links);

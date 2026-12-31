@@ -1,0 +1,143 @@
+{
+  "affiliateTag": "mind4metal-20",
+  "categories": [
+    { "id": "heavy-metal", "label": "Heavy Metal" },
+    { "id": "power-metal", "label": "Power Metal" },
+    { "id": "symphonic", "label": "Symphonic Metal" },
+    { "id": "hard-rock", "label": "Hard Rock" }
+  ],
+  "releases": [
+    {
+      "artist": "Accept",
+      "title": "Teutonic Titans 1976-2026",
+      "date": "2026-09-04",
+      "category": "heavy-metal",
+      "subgenre": "Heavy Metal",
+      "onAir": true,
+      "cover": "/art/library/accept-teutonic-titans-1976-2026-2aded46b.webp",
+      "blurb": "Fifty years of German steel celebrated in one massive anthology — razor-sharp riffs, roaring gang choruses, and zero filler.",
+      "amazonQuery": "Accept Teutonic Titans 1976-2026"
+    },
+    {
+      "artist": "Armored Saint",
+      "title": "Emotion Factory Reset",
+      "date": "2026-05-22",
+      "category": "heavy-metal",
+      "subgenre": "Heavy Metal",
+      "onAir": true,
+      "cover": "/art/library/armored-saint-emotion-factory-reset-0201131e.webp",
+      "blurb": "John Bush and crew bring classic Los Angeles heavy metal grit into 2026 with punchy hooks and thunderous twin guitars.",
+      "amazonQuery": "Armored Saint Emotion Factory Reset"
+    },
+    {
+      "artist": "Axel Rudi Pell",
+      "title": "Ghost Town",
+      "date": "2026-03-20",
+      "category": "hard-rock",
+      "subgenre": "Melodic Hard Rock",
+      "onAir": true,
+      "cover": "/art/library/axel-rudi-pell-ghost-town-a67b651c.webp",
+      "blurb": "Soaring neo-classical guitar leads and Johnny Gioeli's unmistakable powerhouse vocals locked into classic melodic metal anthems.",
+      "amazonQuery": "Axel Rudi Pell Ghost Town"
+    },
+    {
+      "artist": "Lovebites",
+      "title": "Outstanding Power",
+      "date": "2026-02-18",
+      "category": "power-metal",
+      "subgenre": "Power Metal",
+      "onAir": true,
+      "cover": "/art/library/lovebites-outstanding-power-f9ae949d.webp",
+      "blurb": "Relentless double-kick speed, twin-guitar harmonies, and arena-sized melodies from Japan's premier all-female power metal powerhouse.",
+      "amazonQuery": "Lovebites Outstanding Power"
+    },
+    {
+      "artist": "Visions of Atlantis",
+      "title": "Armada - An Orchestral Voyage",
+      "date": "2026-02-06",
+      "category": "symphonic",
+      "subgenre": "Symphonic Metal",
+      "onAir": true,
+      "cover": "/art/library/visions-of-atlantis-armada-an-orchestral-voyage-986e5b4a.webp",
+      "blurb": "Sweeping pirate-metal grandeur reimagined with full cinematic orchestration — massive, dramatic, and built to be played loud.",
+      "amazonQuery": "Visions of Atlantis Armada An Orchestral Voyage"
+    },
+    {
+      "artist": "Megadeth",
+      "title": "Megadeth",
+      "date": "2026-01-23",
+      "category": "heavy-metal",
+      "subgenre": "Thrash / Heavy Metal",
+      "onAir": true,
+      "cover": "/art/library/megadeth-megadeth-164de79e.webp",
+      "blurb": "Dave Mustaine delivers razor-wire thrash riffs, snarling solos, and tight modern production straight to the Mind4Metal rotation.",
+      "amazonQuery": "Megadeth self titled album 2026"
+    },
+    {
+      "artist": "Helloween",
+      "title": "Giants & Monsters",
+      "date": "2025-08-29",
+      "category": "power-metal",
+      "subgenre": "Power Metal",
+      "onAir": true,
+      "cover": "/art/library/helloween-giants-monsters-0e36f8b8.webp",
+      "blurb": "The seven-piece reunited lineup firing on all cylinders — huge three-vocalist choruses and classic Hamburg power metal firepower.",
+      "amazonQuery": "Helloween Giants Monsters"
+    },
+    {
+      "artist": "W.E.T.",
+      "title": "Apex",
+      "date": "2025-03-28",
+      "category": "hard-rock",
+      "subgenre": "Melodic Hard Rock",
+      "onAir": true,
+      "cover": "/art/library/w-e-t-apex-510faeab.webp",
+      "blurb": "Jeff Scott Soto, Erik Martensson, and Robert Sall deliver wall-to-wall AOR hooks and crisp modern hard rock guitars.",
+      "amazonQuery": "W.E.T. Apex album"
+    },
+    {
+      "artist": "Dynazty",
+      "title": "Game of Faces",
+      "date": "2025-02-14",
+      "category": "power-metal",
+      "subgenre": "Melodic Power Metal",
+      "onAir": true,
+      "cover": "/art/library/dynazty-game-of-faces-00b806c0.webp",
+      "blurb": "Swedish melodic metal at full throttle — giant synth-laced riffs and Nils Molin's sky-high vocals on every track.",
+      "amazonQuery": "Dynazty Game of Faces"
+    },
+    {
+      "artist": "Ad Infinitum",
+      "title": "Abyss",
+      "date": "2024-10-11",
+      "category": "symphonic",
+      "subgenre": "Modern Symphonic Metal",
+      "onAir": true,
+      "cover": "/art/library/ad-infinitum-abyss-a47b5efc.webp",
+      "blurb": "Melissa Bonny leads a sleek, crushing blend of symphonic hooks and modern heavy grooves that hits hard on the stream.",
+      "amazonQuery": "Ad Infinitum Abyss"
+    },
+    {
+      "artist": "Wind Rose",
+      "title": "Trollslayer",
+      "date": "2024-10-04",
+      "category": "power-metal",
+      "subgenre": "Folk / Power Metal",
+      "onAir": true,
+      "cover": "/art/library/wind-rose-trollslayer-3d14ac30.webp",
+      "blurb": "Stomping dwarven battle hymns, booming choirs, and irresistible power metal riffs forged for turning up to eleven.",
+      "amazonQuery": "Wind Rose Trollslayer"
+    },
+    {
+      "artist": "Nightwish",
+      "title": "Yesterwynde",
+      "date": "2024-09-20",
+      "category": "symphonic",
+      "subgenre": "Symphonic Metal",
+      "onAir": true,
+      "cover": "/art/library/nightwish-yesterwynde-bc1ae6f9.webp",
+      "blurb": "Floor Jansen and Tuomas Holopainen close out their trilogy with towering symphonic epics and heavy folk-metal bite.",
+      "amazonQuery": "Nightwish Yesterwynde"
+    }
+  ]
+}

@@ -352,6 +352,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
   <div class="nav-right">
     <div class="nav-links" aria-label="Primary navigation">
       <a href="#schedule">Schedule</a>
+      <a href="releases.html">Releases</a>
       <a href="community.html">Community</a>
       <a href="blog.html">Blog</a>
       <a href="shop.html">Shop</a>
@@ -373,6 +374,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
       <div class="panel-section-title">Navigate</div>
       <nav class="panel-nav" aria-label="Mobile navigation">
         <a href="#schedule" class="panel-link"><span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg></span> Schedule &amp; Blocks</a>
+        <a href="releases.html"><span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 14a4 4 0 1 1 4-4 4 4 0 0 1-4 4zm0-6a2 2 0 1 0 2 2 2 2 0 0 0-2-2z"/></svg></span> New Releases</a>
         <a href="community.html"><span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2s5 4.7 5 9.7a5 5 0 0 1-10 0c0-1.8.7-3.4 1.6-4.8.3 1 .9 1.9 1.8 2.4C10 6.8 11.2 4.3 12 2z"/></svg></span> Community &amp; Guestbook</a>
         <a href="blog.html"><span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.9 3.2a1 1 0 0 1 1.4 0l2.5 2.5a1 1 0 0 1 0 1.4L9.6 18.3 4 20l1.7-5.6L16.9 3.2zm-1.2 3-8.2 8.2-.8 2.9 2.9-.8 8.2-8.2-2.1-2.1z"/></svg></span> Blog</a>
         <a href="shop.html"><span class="nav-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l-5 3 2 4 2-1v12h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg></span> Merch Shop</a>
@@ -465,7 +467,17 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
       </div>
     </aside>
   </div>
-  <!-- Seasonal promo banners (Krampus / Metal Christmas) go here; the .holiday-banner styles are kept for next season. The 2026 banners are in git history. -->
+  <div class="holiday-banner" id="releasesBanner">
+    <a href="releases.html">
+      <img src="art/library/accept-teutonic-titans-1976-2026-2aded46b.webp" alt="New metal album releases on Mind4Metal" width="76" height="76" decoding="async" loading="lazy">
+      <div class="kb-text">
+        <div class="kb-eyebrow">New Releases &middot; On Air Now</div>
+        <div class="kb-title">Fresh Heavy Metal &amp; Hard Rock Releases</div>
+        <div class="kb-sub">Accept, Armored Saint, Lovebites, Megadeth, Helloween &amp; more &mdash; grab the vinyl or CD on Amazon.</div>
+      </div>
+      <span class="kb-cta">See New Releases &rarr;</span>
+    </a>
+  </div>
   <div class="flame-divider"><hr></div>
   <section class="section">
     <div class="sec-head">
@@ -589,6 +601,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
     <a href="https://facebook.com/Mind4Metal" target="_blank" rel="noopener noreferrer">Facebook</a>
     <a href="https://instagram.com/mind4metalradio" target="_blank" rel="noopener noreferrer">Instagram</a>
     <a href="https://x.com/mind4metal" target="_blank" rel="noopener noreferrer">X</a>
+    <a href="releases.html">Releases</a>
     <a href="community.html">Community</a>
     <a href="blog.html">Blog</a>
     <a href="shop.html">Shop</a>
@@ -1445,6 +1458,17 @@ railRequestBtn.addEventListener('click', () => openPanel('request'));
 requestCardBtn.addEventListener('click', () => openPanel('request'));
 document.getElementById('navRequestBtn')?.addEventListener('click', () => openPanel('request'));
 shareTrackBtn.addEventListener('click', shareCurrentTrack);
+
+// Pre-open Request drawer when arriving via ?request=<Artist> (e.g. from releases.html)
+(function () {
+  const params = new URLSearchParams(location.search);
+  if (!params.has('request')) return;
+  const artist = (params.get('request') || '').trim();
+  const artistInput = document.getElementById('reqArtist');
+  if (artist && artistInput) artistInput.value = artist;
+  openPanel('request');
+  try { history.replaceState(null, '', location.pathname); } catch {}
+})();
 
 document.getElementById('likeTrackBtn')?.addEventListener('click', () => {
   const cur = getCurrentTrackObj();
