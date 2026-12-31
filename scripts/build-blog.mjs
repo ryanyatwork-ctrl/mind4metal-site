@@ -238,6 +238,12 @@ for (const p of live) if (!p.body) {
   p.body = (await readFile(path.join(ROOT, 'blog/src', p.slug + '.html'), 'utf8')).trim();
   p.url = `/blog/${p.slug}.html`;
 }
+// Keep the GUID a post was first published with (older posts used https://www.mind4metal.com),
+// so feed readers don't re-announce them; new posts get ${SITE}${p.url}.
+const feedPath = path.join(ROOT, 'feed.xml');
+const oldGuids = {};
+if (existsSync(feedPath)) for (const [, g] of (await readFile(feedPath, 'utf8')).matchAll(/<guid[^>]*>([^<]+)<\/guid>/g))
+  oldGuids[new URL(g).pathname] = g;
 const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
@@ -249,7 +255,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>
 ${live.map(p => `  <item>
     <title>${esc(p.title)}</title>
     <link>${SITE}${p.url}</link>
-    <guid isPermaLink="true">${SITE}${p.url}</guid>
+    <guid isPermaLink="true">${oldGuids[p.url] || SITE + p.url}</guid>
     <pubDate>${rfc822(p.date)}</pubDate>
     <category>${esc(catById[p.category].label)}</category>
     <description>${esc(p.excerpt)}</description>

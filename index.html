@@ -12,25 +12,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Mind4Metal Radio</title>
 <meta name="description" content="Mind4Metal Radio &mdash; 24/7 Heavy &bull; Power &bull; Hard Rock">
-<link rel="canonical" href="https://www.mind4metal.com/">
+<link rel="canonical" href="https://mind4metal.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mind4Metal Radio">
 <meta property="og:title" content="Mind4Metal Radio">
 <meta property="og:description" content="24/7 heavy metal, power metal, and hard rock from the 80s to now.">
-<meta property="og:url" content="https://www.mind4metal.com/">
-<meta property="og:image" content="https://www.mind4metal.com/optimized/Mind4Metal_Banner-og.jpg?v=2">
+<meta property="og:url" content="https://mind4metal.com/">
+<meta property="og:image" content="https://mind4metal.com/optimized/Mind4Metal_Banner-og.jpg?v=2">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Mind4Metal Radio">
 <meta name="twitter:description" content="24/7 heavy metal, power metal, and hard rock from the 80s to now.">
-<meta name="twitter:image" content="https://www.mind4metal.com/optimized/Mind4Metal_Banner-og.jpg?v=2">
+<meta name="twitter:image" content="https://mind4metal.com/optimized/Mind4Metal_Banner-og.jpg?v=2">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "WebPage",
-      "@id": "https://www.mind4metal.com/#webpage",
-      "url": "https://www.mind4metal.com/",
+      "@id": "https://mind4metal.com/#webpage",
+      "url": "https://mind4metal.com/",
       "name": "Mind4Metal Radio",
       "description": "Mind4Metal Radio — 24/7 Heavy Metal, Power Metal, and Hard Rock from the 80s to now.",
       "inLanguage": "en-US",
@@ -41,7 +41,7 @@
     },
     {
       "@type": "FAQPage",
-      "@id": "https://www.mind4metal.com/#faq",
+      "@id": "https://mind4metal.com/#faq",
       "mainEntity": [
         {
           "@type": "Question",
@@ -465,29 +465,7 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
       </div>
     </aside>
   </div>
-  <div class="holiday-banner" id="krampusBanner">
-    <a href="krampus.html">
-      <img src="optimized/krampus-banner.jpg" alt="" width="76" height="76" decoding="async" loading="lazy">
-      <div class="kb-text">
-        <div class="kb-eyebrow">Krampusnacht &middot; Saturday, December 5</div>
-        <div class="kb-title">Fire the angel. Hire Krampus.</div>
-        <div class="kb-sub">Krampus toppers, metal ornaments and gifts for the headbanger who has everything.</div>
-      </div>
-      <span class="kb-cta">See the picks &rarr;</span>
-    </a>
-  </div>
-  <div class="holiday-banner" id="holidayBanner">
-    <a href="christmas.html">
-      <img src="optimized/christmas-banner.jpg" alt="" width="76" height="76" decoding="async" loading="lazy">
-      <div class="kb-text">
-        <div class="kb-eyebrow">Metal Christmas &middot; Arrives Before Christmas</div>
-        <div class="kb-title">Deck the halls. Turn it up.</div>
-        <div class="kb-sub">Metal Christmas albums, skull and guitar ornaments, and gifts for the headbanger who has everything.</div>
-      </div>
-      <span class="kb-cta">See the picks &rarr;</span>
-    </a>
-  </div>
-  <script>(function(){var n=new Date(),x=n>=new Date('2026-12-07T00:00:00-08:00'),k=document.getElementById('krampusBanner'),c=document.getElementById('holidayBanner');if(x){if(k)k.remove();}else{if(c)c.remove();}if(n>new Date('2026-12-26T00:00:00')){if(k)k.remove();if(c)c.remove();}})();</script>
+  <!-- Seasonal promo banners (Krampus / Metal Christmas) go here; the .holiday-banner styles are kept for next season. The 2026 banners are in git history. -->
   <div class="flame-divider"><hr></div>
   <section class="section">
     <div class="sec-head">
@@ -638,8 +616,8 @@ posthog.init('phc_w3P5BnZop9Bn7XZr4Tjguo2BfK6ut3JgqJKgNztR2XBR', {api_host: 'htt
   "@context": "https://schema.org",
   "@type": "RadioStation",
   "name": "Mind4Metal Radio",
-  "url": "https://www.mind4metal.com/",
-  "image": "https://www.mind4metal.com/optimized/Mind4Metal_Banner-og.jpg",
+  "url": "https://mind4metal.com/",
+  "image": "https://mind4metal.com/optimized/Mind4Metal_Banner-og.jpg",
   "description": "24/7 heavy metal, power metal, and hard rock from the 80s to now.",
   "areaServed": "Worldwide",
   "sameAs": [
@@ -1450,7 +1428,7 @@ async function shareCurrentTrack() {
   const title = titleEl.textContent && titleEl.textContent !== '\u2014' ? titleEl.textContent : 'Mind4Metal Radio';
   const artist = artistEl.textContent && artistEl.textContent !== '\u2014' ? artistEl.textContent : 'Live Broadcast';
   const text = `Listening to ${artist} - ${title} on Mind4Metal Radio`;
-  const url = 'https://www.mind4metal.com/';
+  const url = 'https://mind4metal.com/';
   try {
     if (navigator.share) {
       await navigator.share({ title: 'Mind4Metal Radio', text, url });

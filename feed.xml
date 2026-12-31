@@ -2,13 +2,13 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
   <title>Mind4Metal Radio Blog</title>
-  <link>https://www.mind4metal.com/blog.html</link>
-  <atom:link href="https://www.mind4metal.com/feed.xml" rel="self" type="application/rss+xml"/>
+  <link>https://mind4metal.com/blog.html</link>
+  <atom:link href="https://mind4metal.com/feed.xml" rel="self" type="application/rss+xml"/>
   <description>Band spotlights, new releases and station news from Mind4Metal Radio.</description>
   <language>en-us</language>
   <item>
     <title>Mind4Metal: The Graphic Novel Is Here</title>
-    <link>https://www.mind4metal.com/blog/mind4metal-graphic-novel-episodes-1-8.html</link>
+    <link>https://mind4metal.com/blog/mind4metal-graphic-novel-episodes-1-8.html</link>
     <guid isPermaLink="true">https://www.mind4metal.com/blog/mind4metal-graphic-novel-episodes-1-8.html</guid>
     <pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
     <category>Station News</category>
@@ -16,7 +16,7 @@
   </item>
   <item>
     <title>Pretty Maids: Denmark's Melodic Metal Survivors</title>
-    <link>https://www.mind4metal.com/blog/pretty-maids-future-world.html</link>
+    <link>https://mind4metal.com/blog/pretty-maids-future-world.html</link>
     <guid isPermaLink="true">https://www.mind4metal.com/blog/pretty-maids-future-world.html</guid>
     <pubDate>Fri, 11 Dec 2026 12:00:00 GMT</pubDate>
     <category>Band Spotlights</category>
@@ -24,7 +24,7 @@
   </item>
   <item>
     <title>Welcome to the Upgraded Mind4Metal Radio</title>
-    <link>https://www.mind4metal.com/blog/welcome-to-the-upgraded-mind4metal-radio.html</link>
+    <link>https://mind4metal.com/blog/welcome-to-the-upgraded-mind4metal-radio.html</link>
     <guid isPermaLink="true">https://www.mind4metal.com/blog/welcome-to-the-upgraded-mind4metal-radio.html</guid>
     <pubDate>Fri, 13 Nov 2026 12:00:00 GMT</pubDate>
     <category>Station News</category>
@@ -32,7 +32,7 @@
   </item>
   <item>
     <title>Shape the Rotation: Send Us Your Requests</title>
-    <link>https://www.mind4metal.com/blog/shape-the-rotation-send-us-your-requests.html</link>
+    <link>https://mind4metal.com/blog/shape-the-rotation-send-us-your-requests.html</link>
     <guid isPermaLink="true">https://www.mind4metal.com/blog/shape-the-rotation-send-us-your-requests.html</guid>
     <pubDate>Fri, 13 Nov 2026 12:00:00 GMT</pubDate>
     <category>Station News</category>
@@ -40,7 +40,7 @@
   </item>
   <item>
     <title>Listen Anywhere: Desktop, Mobile &amp; Direct Stream</title>
-    <link>https://www.mind4metal.com/blog/listen-anywhere-desktop-mobile-direct-stream.html</link>
+    <link>https://mind4metal.com/blog/listen-anywhere-desktop-mobile-direct-stream.html</link>
     <guid isPermaLink="true">https://www.mind4metal.com/blog/listen-anywhere-desktop-mobile-direct-stream.html</guid>
     <pubDate>Fri, 13 Nov 2026 12:00:00 GMT</pubDate>
     <category>How to Listen</category>

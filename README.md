@@ -10,7 +10,7 @@ This folder contains a single-file website (`index.html`) that you can host on G
 5. In your DNS, add a **CNAME**: `www` → `<your-username>.github.io`.
 6. Wait for HTTPS to provision.
 
-> If you also want `mind4metal.com` (apex), set a registrar/Cloudflare redirect to `https://www.mind4metal.com/`.
+> `mind4metal.com` (apex) is the canonical host; `www.mind4metal.com` redirects (301) to `https://mind4metal.com/`.
 
 ## Important: CORS header on radio subdomain
 Your page fetches JSON from `https://radio.mind4metal.com/status-json.xsl`. In Cloudflare (for **radio.mind4metal.com**):

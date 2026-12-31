@@ -31,4 +31,4 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-Sitemap: https://www.mind4metal.com/sitemap.xml
+Sitemap: https://mind4metal.com/sitemap.xml
